@@ -43,6 +43,7 @@ const state = {
   durationTimerId: null,
   pendingOtpIdentifier: '',
   forgotStep: 1,
+  deferredInstallPrompt: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -109,28 +110,8 @@ function updateUserHeaderUI(user) {
   }
 }
 
-function updateApiStatusBadges() {
-  const gmapsBadge = $('gmaps-api-badge');
-  if (gmapsBadge) {
-    const live = Boolean(state.config?.googleMaps?.configured);
-    gmapsBadge.textContent = live ? 'Google Maps Live' : 'Needs API Key';
-    gmapsBadge.className = `priority-pill ${live ? '' : 'secondary'}`;
-  }
-  const waBadge = $('whatsapp-api-badge');
-  if (waBadge) {
-    const waLive = Boolean(state.config?.notifications?.whatsappConfigured);
-    waBadge.textContent = waLive
-      ? state.config?.notifications?.whatsappCloud
-        ? 'Cloud API Live'
-        : 'Twilio Live'
-      : 'Demo Mode';
-    waBadge.className = `priority-pill ${waLive ? '' : 'secondary'}`;
-  }
-}
-
 async function hydrateWebsiteFeatures(user = null) {
   updateUserHeaderUI(user);
-  updateApiStatusBadges();
 
   await Promise.all([
     loadContacts(),
@@ -831,6 +812,7 @@ function bindEvents() {
   $('btn-hero-sos-home').addEventListener('click', triggerSos);
   $('btn-hero-sos').addEventListener('click', triggerSos);
   $('btn-mini-sos').addEventListener('click', triggerSos);
+  $('btn-footer-sos')?.addEventListener('click', triggerSos);
   $('btn-close-sos-modal').addEventListener('click', () => $('modal-sos-result').classList.add('hidden'));
 
   // Deviation Modal
@@ -905,71 +887,61 @@ function bindEvents() {
     showToast('Settings saved.', 'success');
   });
 
-  $('form-gmaps-key').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    try {
-      const res = await apiRequest('/api/config/google-maps', {
-        method: 'POST',
-        body: JSON.stringify({ apiKey: $('input-gmaps-key').value.trim() }),
-      });
-      state.config = await apiRequest('/api/config');
-      const loaded = await initMapsService({ configured: true, apiKey: res.apiKey }, true);
-      updateApiStatusBadges();
-      await previewPlannerRoute();
-      renderLiveTracking();
-      showToast(
-        loaded.mode === 'live'
-          ? 'Google Maps API live!'
-          : 'Google Maps key saved, but Google Maps JS failed to load (verify billing/key restrictions).',
-        loaded.mode === 'live' ? 'success' : 'error'
-      );
-    } catch (err) {
-      showToast(err.message, 'error');
+  // App Installation (PWA)
+  async function promptInstallApp() {
+    if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+      showToast('SHEGUARD app is already installed on this device.', 'success');
+      return;
     }
-  });
-
-  $('wa-provider-select')?.addEventListener('change', (e) => {
-    const isCloud = e.target.value === 'cloud';
-    $('wa-cloud-fields').classList.toggle('hidden', !isCloud);
-    $('wa-twilio-fields').classList.toggle('hidden', isCloud);
-  });
-
-  $('form-whatsapp-api')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const provider = $('wa-provider-select').value;
-    try {
-      await apiRequest('/api/config/whatsapp', {
-        method: 'POST',
-        body: JSON.stringify({
-          provider,
-          whatsappCloudToken: $('wa-cloud-token').value.trim(),
-          whatsappPhoneNumberId: $('wa-cloud-phone-id').value.trim(),
-          twilioSid: $('wa-twilio-sid').value.trim(),
-          twilioAuthToken: $('wa-twilio-token').value.trim(),
-          twilioWhatsappFrom: $('wa-twilio-from').value.trim(),
-        }),
-      });
-      state.config = await apiRequest('/api/config');
-      updateApiStatusBadges();
-      showToast('WhatsApp API credentials saved and activated!', 'success');
-    } catch (err) {
-      showToast(err.message, 'error');
+    if (state.deferredInstallPrompt) {
+      const promptEvent = state.deferredInstallPrompt;
+      state.deferredInstallPrompt = null;
+      promptEvent.prompt();
+      const choice = await promptEvent.userChoice.catch(() => ({ outcome: 'dismissed' }));
+      if (choice.outcome === 'accepted') {
+        $('modal-install-app')?.classList.add('hidden');
+        showToast('Installing SHEGUARD app...', 'success');
+        return;
+      }
     }
+    const descEl = $('install-modal-desc');
+    if (descEl) {
+      descEl.textContent = state.deferredInstallPrompt
+        ? 'Tap Install Now below to add SHEGUARD to your device.'
+        : 'Use your browser menu (Install app / Add to Home screen) to install SHEGUARD on Android, iOS, or Desktop.';
+    }
+    $('modal-install-app')?.classList.remove('hidden');
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    state.deferredInstallPrompt = e;
+    document.querySelectorAll('.btn-install-app').forEach((btn) => btn.classList.remove('hidden'));
   });
 
-  $('btn-test-whatsapp-api')?.addEventListener('click', async () => {
-    try {
-      const firstContact = state.contacts[0];
-      const res = await apiRequest('/api/notifications/whatsapp/test', {
-        method: 'POST',
-        body: JSON.stringify({
-          phone: firstContact?.phone,
-          contactName: firstContact?.name,
-        }),
-      });
-      showSosResult(res.report);
-    } catch (err) {
-      showToast(err.message, 'error');
+  window.addEventListener('appinstalled', () => {
+    state.deferredInstallPrompt = null;
+    $('modal-install-app')?.classList.add('hidden');
+    showToast('SHEGUARD installed successfully!', 'success');
+  });
+
+  document.querySelectorAll('.btn-install-app').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      $('mobile-drawer')?.classList.add('hidden');
+      promptInstallApp();
+    });
+  });
+
+  $('btn-close-install-modal')?.addEventListener('click', () => {
+    $('modal-install-app')?.classList.add('hidden');
+  });
+
+  $('btn-confirm-pwa-install')?.addEventListener('click', async () => {
+    if (state.deferredInstallPrompt) {
+      await promptInstallApp();
+    } else {
+      $('modal-install-app')?.classList.add('hidden');
+      showToast('Open your browser menu (⋮ or Share) and select "Install app" / "Add to Home Screen".', 'info');
     }
   });
 }
@@ -980,6 +952,10 @@ async function bootstrap() {
     history.replaceState(null, '', window.location.pathname + window.location.search);
   }
   window.scrollTo(0, 0);
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
 
   bindEvents();
   try {

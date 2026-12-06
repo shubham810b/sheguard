@@ -48,36 +48,37 @@ a { color: inherit; text-decoration: none; }
 .hr-nav {
   position: sticky;
   top: 0;
-  z-index: 60;
-  background: rgba(7, 9, 13, 0.92);
+  z-index: 1200;
+  background: rgba(7, 9, 13, 0.94);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .hr-nav-inner {
-  height: 70px;
+  height: 62px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
 }
 
 .hr-brand {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  flex-shrink: 0;
 }
 
 .hr-brand-text {
   font-weight: 800;
-  font-size: 1.15rem;
+  font-size: 1.08rem;
   letter-spacing: -0.02em;
   color: #FFFFFF;
 }
 
 .hr-brand-cube {
-  width: 12px;
-  height: 14px;
+  width: 11px;
+  height: 13px;
   background: var(--emerald);
   border-radius: 2px;
   display: inline-block;
@@ -86,8 +87,8 @@ a { color: inherit; text-decoration: none; }
 .hr-nav-links, .hr-app-nav {
   display: flex;
   align-items: center;
-  gap: 24px;
-  font-size: 0.9rem;
+  gap: 18px;
+  font-size: 0.86rem;
   font-weight: 500;
   color: #CBD5E1;
 }
@@ -101,11 +102,12 @@ a { color: inherit; text-decoration: none; }
   background: none;
   border: none;
   border-bottom: 2px solid transparent;
-  padding: 23px 2px 21px;
+  padding: 18px 2px;
   color: #94A3B8;
   font-family: inherit;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease;
 }
@@ -130,7 +132,20 @@ a { color: inherit; text-decoration: none; }
 .hr-nav-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.hr-nav-actions .hr-btn-outline,
+.hr-nav-actions .hr-btn-coral {
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+section[id],
+#sec-settings[id] {
+  scroll-margin-top: 76px;
 }
 
 .hr-btn-outline {
@@ -475,7 +490,77 @@ a { color: inherit; text-decoration: none; }
 .hr-chip.green { background: rgba(30, 200, 109, 0.16); color: var(--emerald-bright); }
 .hr-delegate-arrow { color: var(--emerald); font-weight: 700; font-size: 0.9rem; padding-left: 20px; }
 
-.hr-footer { background: #05070A; border-top: 1px solid rgba(255, 255, 255, 0.08); padding: 30px 0; }
+.hr-footer {
+  background: #05070A;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 64px 0 28px;
+}
+
+.hr-footer-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr;
+  gap: 36px;
+  padding-bottom: 40px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.hr-footer-brand-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.hr-footer-desc {
+  color: #9CA3AF;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  max-width: 340px;
+}
+
+.hr-footer-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.hr-footer-col h4 {
+  color: #FFFFFF;
+  font-size: 0.92rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.hr-footer-col a,
+.footer-link-btn {
+  color: #9CA3AF;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.hr-footer-col a:hover,
+.footer-link-btn:hover {
+  color: var(--emerald-bright);
+}
+
+.hr-footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-top: 24px;
+  color: #8B949E;
+  font-size: 0.84rem;
+}
+
 .hr-footer-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
 .hr-footer-inner p { color: #8B949E; font-size: 0.86rem; }
 .hr-footer-links { display: flex; align-items: center; gap: 20px; font-size: 0.86rem; color: #CBD5E1; }
@@ -632,12 +717,15 @@ a { color: inherit; text-decoration: none; }
 
 .planner-map-frame, .live-map-frame {
   position: relative;
+  isolation: isolate;
+  z-index: 1;
   border-radius: 16px;
   overflow: hidden;
   border: 1px solid var(--border-dark);
   background: var(--obsidian-card);
   box-shadow: 0 20px 44px rgba(7, 9, 13, 0.14);
 }
+.leaflet-container { z-index: 1 !important; }
 .live-map-frame { margin-bottom: 18px; }
 .map-canvas.tall { height: 430px; width: 100%; }
 
@@ -749,7 +837,7 @@ a { color: inherit; text-decoration: none; }
 .setting-row { display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; }
 
 /* Modals & Toasts */
-.modal-backdrop { position: fixed; inset: 0; background: rgba(4, 6, 10, 0.78); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 18px; z-index: 900; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(4, 6, 10, 0.78); backdrop-filter: blur(6px); display: grid; place-items: center; padding: 18px; z-index: 1400; }
 .dark-modal { width: 100%; max-width: 430px; background: var(--obsidian-card); border: 1px solid var(--border-dark); border-radius: 16px; padding: 24px; color: #FFFFFF; }
 .modal-tag { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; margin-bottom: 10px; }
 .modal-tag.warning { background: rgba(245, 158, 11, 0.2); color: #FBBF24; }
@@ -762,14 +850,15 @@ a { color: inherit; text-decoration: none; }
 .page-head-row { display: flex; align-items: center; justify-content: space-between; }
 .dash-subtitle { color: var(--text-muted); font-size: 0.88rem; }
 
-.toast-container { position: fixed; top: 82px; right: 18px; z-index: 1000; display: flex; flex-direction: column; gap: 8px; }
+.toast-container { position: fixed; top: 76px; right: 18px; z-index: 1500; display: flex; flex-direction: column; gap: 8px; }
 .toast { background: var(--obsidian-card-2); border: 1px solid rgba(30, 200, 109, 0.45); color: #FFFFFF; padding: 11px 16px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; }
 .toast.error { border-color: rgba(244, 63, 94, 0.6); }
 
 /* Responsive */
 @media (max-width: 960px) {
   .hr-bento-grid, .hr-editorial-grid, .hr-showcase-grid, .auth-container,
-  .status-cards-row, .quick-access-grid, .hr-bento-card, .route-inputs-stack {
+  .status-cards-row, .quick-access-grid, .hr-bento-card, .route-inputs-stack,
+  .hr-footer-grid {
     grid-template-columns: 1fr;
   }
   .hr-nav-links, .hr-app-nav { display: none; }

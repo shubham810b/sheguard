@@ -29,17 +29,16 @@
 
       <nav class="hr-app-nav" id="main-nav" aria-label="Primary">
         <a href="#top" class="nav-link active" data-sec="top">Home</a>
-        <a href="#sec-dashboard" class="nav-link" data-sec="sec-dashboard">Dashboard</a>
-        <a href="#sec-start-journey" class="nav-link" data-sec="sec-start-journey">Start Journey</a>
-        <a href="#sec-live-tracking" class="nav-link" data-sec="sec-live-tracking">Live Tracking</a>
+        <a href="#sec-start-journey" class="nav-link" data-sec="sec-start-journey">Journey</a>
+        <a href="#sec-live-tracking" class="nav-link" data-sec="sec-live-tracking">Live</a>
         <a href="#sec-contacts" class="nav-link" data-sec="sec-contacts">Contacts</a>
-        <a href="#sec-history" class="nav-link" data-sec="sec-history">History</a>
         <a href="#sec-settings" class="nav-link" data-sec="sec-settings">Settings</a>
       </nav>
 
       <div class="hr-nav-actions">
+        <button type="button" class="hr-btn-outline btn-install-app" style="border-color:rgba(30,200,109,0.5);color:#2FE082;">Install App</button>
         <button type="button" id="btn-bell" class="bell-btn" aria-label="Notifications">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm6-6v-5a6 6 0 1 0-12 0v5l-2 2v1h16v-1l-2-2z"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm6-6v-5a6 6 0 1 0-12 0v5l-2 2v1h16v-1l-2-2z"/></svg>
           <span id="bell-count" class="bell-badge">2</span>
         </button>
         <button type="button" id="btn-mini-sos" class="hr-btn-coral">SOS</button>
@@ -54,12 +53,13 @@
 
     <div id="mobile-drawer" class="mobile-app-drawer hidden">
       <a href="#top" class="nav-link" data-sec="top">Home</a>
-      <a href="#sec-dashboard" class="nav-link" data-sec="sec-dashboard">Dashboard</a>
-      <a href="#sec-start-journey" class="nav-link" data-sec="sec-start-journey">Start Journey</a>
+      <a href="#sec-dashboard" class="nav-link" data-sec="sec-dashboard">Overview</a>
+      <a href="#sec-start-journey" class="nav-link" data-sec="sec-start-journey">Journey</a>
       <a href="#sec-live-tracking" class="nav-link" data-sec="sec-live-tracking">Live Tracking</a>
-      <a href="#sec-contacts" class="nav-link" data-sec="sec-contacts">Emergency Contacts</a>
-      <a href="#sec-history" class="nav-link" data-sec="sec-history">Journey History</a>
+      <a href="#sec-contacts" class="nav-link" data-sec="sec-contacts">Contacts</a>
+      <a href="#sec-history" class="nav-link" data-sec="sec-history">History</a>
       <a href="#sec-settings" class="nav-link" data-sec="sec-settings">Settings</a>
+      <button type="button" class="hr-btn-emerald btn-install-app" style="margin-top:8px;">Install App</button>
     </div>
   </header>
 
@@ -102,6 +102,7 @@
       <div class="hr-hero-ctas">
         <a href="#sec-start-journey" class="hr-btn-emerald lg">Start Your Journey →</a>
         <a href="#sec-live-tracking" class="hr-btn-hero-outline">Open Live Radar</a>
+        <button type="button" class="hr-btn-hero-outline btn-install-app">Install App</button>
         <button type="button" id="btn-hero-sos-home" class="hr-btn-coral lg">Emergency SOS</button>
       </div>
     </div>
@@ -382,45 +383,6 @@
             <button type="submit" class="hr-btn-emerald" style="margin-top:8px;">Save Settings</button>
           </form>
 
-          <form id="form-gmaps-key" class="hr-float-box settings-card">
-            <div class="page-head-row">
-              <h3>Google Maps API</h3>
-              <span id="gmaps-api-badge" class="priority-pill secondary">Not Configured</span>
-            </div>
-            <p class="hr-dark-sub" style="margin-bottom:6px;">Paste your Google Maps JS API key (Maps JS, Places, Directions, Geocoding).</p>
-            <div class="dark-input-wrap">
-              <input type="text" id="input-gmaps-key" placeholder="AIzaSy..." required />
-            </div>
-            <button type="submit" class="hr-btn-emerald" style="margin-top:6px;">Save &amp; Enable Google Maps</button>
-          </form>
-
-          <form id="form-whatsapp-api" class="hr-float-box settings-card">
-            <div class="page-head-row">
-              <h3>WhatsApp API</h3>
-              <span id="whatsapp-api-badge" class="priority-pill secondary">Demo Mode</span>
-            </div>
-            <div class="setting-row">
-              <label for="wa-provider-select">Provider</label>
-              <select id="wa-provider-select" class="dark-select">
-                <option value="cloud">Meta WhatsApp Cloud API</option>
-                <option value="twilio">Twilio WhatsApp API</option>
-              </select>
-            </div>
-            <div id="wa-cloud-fields" style="display:flex;flex-direction:column;gap:8px;">
-              <div class="dark-input-wrap"><input type="text" id="wa-cloud-token" placeholder="WhatsApp Cloud Access Token" /></div>
-              <div class="dark-input-wrap"><input type="text" id="wa-cloud-phone-id" placeholder="Phone Number ID" /></div>
-            </div>
-            <div id="wa-twilio-fields" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
-              <div class="dark-input-wrap"><input type="text" id="wa-twilio-sid" placeholder="Twilio Account SID" /></div>
-              <div class="dark-input-wrap"><input type="password" id="wa-twilio-token" placeholder="Twilio Auth Token" /></div>
-              <div class="dark-input-wrap"><input type="text" id="wa-twilio-from" placeholder="whatsapp:+14155238886" /></div>
-            </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
-              <button type="submit" class="hr-btn-emerald">Save WhatsApp API</button>
-              <button type="button" id="btn-test-whatsapp-api" class="btn-dark-sm">Send Test Alert</button>
-            </div>
-          </form>
-
           <div class="hr-float-box settings-card">
             <h3>Demo 100m Deviation Test</h3>
             <p class="hr-dark-sub" style="margin-bottom:10px;">Test GPS steps and &gt;100m deviation alerts during an active journey.</p>
@@ -436,20 +398,49 @@
   </section>
 
   <!-- =========================================================
-       FOOTER
+       EXPANDED FOOTER
        ========================================================= -->
   <footer class="hr-footer">
-    <div class="hr-container hr-footer-inner">
-      <div class="hr-brand">
-        <span class="hr-brand-text">SHEGUARD</span>
-        <span class="hr-brand-cube" aria-hidden="true"></span>
+    <div class="hr-container">
+      <div class="hr-footer-grid">
+        <div class="hr-footer-brand-col">
+          <div class="hr-brand">
+            <span class="hr-brand-text" style="font-size:1.35rem;">SHEGUARD</span>
+            <span class="hr-brand-cube" aria-hidden="true"></span>
+          </div>
+          <p class="hr-footer-desc">
+            Your Journey. Your Safety. Your Control. Real-time route tracking, 100-meter off-route deviation alerts, and instant WhatsApp &amp; SMS emergency dispatch.
+          </p>
+          <button type="button" class="hr-btn-emerald btn-install-app" style="margin-top:14px;">Install SHEGUARD App</button>
+        </div>
+
+        <div class="hr-footer-col">
+          <h4>Platform</h4>
+          <a href="#top">Home</a>
+          <a href="#sec-dashboard">Safety Overview</a>
+          <a href="#sec-start-journey">Start Journey</a>
+          <a href="#sec-live-tracking">Live Tracking</a>
+        </div>
+
+        <div class="hr-footer-col">
+          <h4>Safety Tools</h4>
+          <a href="#sec-contacts">Emergency Contacts</a>
+          <a href="#sec-history">Journey History</a>
+          <a href="#sec-settings">100m Deviation Settings</a>
+          <a href="#sec-settings">Demo Route Simulation</a>
+        </div>
+
+        <div class="hr-footer-col">
+          <h4>Quick Actions</h4>
+          <button type="button" id="btn-footer-sos" class="footer-link-btn">Trigger Emergency SOS</button>
+          <button type="button" class="footer-link-btn btn-install-app">Install on Android / Desktop</button>
+          <a href="https://github.com/shubham810b/sheguard" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
+        </div>
       </div>
-      <p>Your Journey. Your Safety. Your Control.</p>
-      <div class="hr-footer-links">
-        <a href="#top">Home</a>
-        <a href="#sec-start-journey">Start Journey</a>
-        <a href="#sec-live-tracking">Live Tracking</a>
-        <a href="#sec-contacts">Contacts</a>
+
+      <div class="hr-footer-bottom">
+        <span>© 2026 SHEGUARD Safety Platform. All rights reserved.</span>
+        <span>Live 100m Route Protection · Auto WhatsApp &amp; SMS Alerts</span>
       </div>
     </div>
   </footer>
@@ -549,6 +540,28 @@
       <p id="sos-modal-summary" class="dash-subtitle" style="margin:6px 0 12px;"></p>
       <div id="sos-modal-deliveries" class="contacts-stack" style="margin-bottom:14px;"></div>
       <button type="button" id="btn-close-sos-modal" class="hr-btn-emerald full">Close</button>
+    </div>
+  </div>
+
+  <div id="modal-install-app" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card dark-modal">
+      <span class="modal-tag warning" style="background:rgba(30,200,109,0.18);color:#2FE082;">Install SHEGUARD App</span>
+      <h3>Add SHEGUARD to Your Device</h3>
+      <p id="install-modal-desc" class="dash-subtitle" style="margin:8px 0 14px;">
+        Install SHEGUARD as a standalone app for quick 1-tap launch and SOS access.
+      </p>
+      <div class="contacts-stack" style="margin-bottom:16px;font-size:0.86rem;color:#CBD5E1;">
+        <div class="glass-card" style="padding:12px;">
+          <strong>Chrome / Edge (Desktop &amp; Android):</strong> Click the <strong>Install Now</strong> button below or tap browser menu <strong>⋮ → Install app / Add to Home screen</strong>.
+        </div>
+        <div class="glass-card" style="padding:12px;">
+          <strong>iPhone / Safari:</strong> Tap the <strong>Share</strong> icon and choose <strong>Add to Home Screen</strong>.
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button type="button" id="btn-close-install-modal" class="btn-dark-sm" style="flex:1;">Close</button>
+        <button type="button" id="btn-confirm-pwa-install" class="hr-btn-emerald" style="flex:1;">Install Now</button>
+      </div>
     </div>
   </div>
 
