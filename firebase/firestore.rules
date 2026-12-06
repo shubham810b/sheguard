@@ -1,0 +1,47 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) ||
+        (isSignedIn() &&
+         resource.data.privacy.liveSharingEnabled == true &&
+         resource.data.privacy.shareWithGuardians == true &&
+         request.auth.uid in resource.data.privacy.authorizedGuardianIds);
+      allow write: if isOwner(userId);
+
+      match /contacts/{contactId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      match /notifications/{notificationId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    match /journeys/{journeyId} {
+      allow read: if isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        (resource.data.shareWithGuardians == true &&
+         request.auth.uid in resource.data.authorizedGuardianIds)
+      );
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    match /alerts/{alertId} {
+      allow read: if isSignedIn() && (
+        resource.data.userId == request.auth.uid ||
+        request.auth.uid in resource.data.authorizedGuardianIds
+      );
+      allow create, update: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+    }
+  }
+}

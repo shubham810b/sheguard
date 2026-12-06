@@ -1,0 +1,1008 @@
+import {
+  apiRequest,
+  clearSession,
+  getSavedToken,
+  getSavedUser,
+  saveSession,
+  updateSavedUser,
+} from './apiClient.js';
+import {
+  DEMO_PRESETS,
+  attachAutocomplete,
+  computeAlternativeRoutes,
+  geocodeLocation,
+  initMapsService,
+  renderRouteMap,
+  reverseGeocode,
+} from './mapsService.js';
+
+const state = {
+  config: null,
+  user: null,
+  contacts: [],
+  journeys: [],
+  notifications: [],
+  activeJourney: null,
+  planner: {
+    origin: DEMO_PRESETS['indiranagar-mgroad'].origin,
+    destination: DEMO_PRESETS['indiranagar-mgroad'].destination,
+    route: null,
+  },
+  gps: {
+    lastCoords: null,
+    lastAddress: 'Indiranagar, Bengaluru',
+    watchId: null,
+  },
+  simStep: 0,
+  lastAutoWhatsappAlert: null,
+  deviationModal: {
+    open: false,
+    timerId: null,
+    secondsLeft: 30,
+  },
+  durationTimerId: null,
+  pendingOtpIdentifier: '',
+  forgotStep: 1,
+};
+
+const $ = (id) => document.getElementById(id);
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function showToast(message, type = 'info') {
+  const container = $('toast-container');
+  if (!container) return;
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = message;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3800);
+}
+
+function formatDuration(startedAt) {
+  if (!startedAt) return '00:00';
+  const sec = Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000));
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function openAuthModal(panel = 'login') {
+  $('modal-auth').classList.remove('hidden');
+  setAuthPanel(panel);
+}
+
+function closeAuthModal() {
+  $('modal-auth').classList.add('hidden');
+}
+
+function setAuthPanel(panel) {
+  const isTab = panel === 'login' || panel === 'signup';
+  $('auth-tabs-bar').classList.toggle('hidden', !isTab);
+  document.querySelectorAll('.auth-tab').forEach((t) => {
+    t.classList.toggle('active', t.dataset.authMode === panel);
+  });
+  ['form-login', 'form-signup', 'form-otp', 'form-forgot'].forEach((id) => {
+    $(id)?.classList.add('hidden');
+  });
+  $(`form-${panel}`)?.classList.remove('hidden');
+}
+
+function updateUserHeaderUI(user) {
+  state.user = user || null;
+  const firstName = (user?.name || 'Priya').split(' ')[0];
+  $('dash-greeting').textContent = `Hello, ${firstName}!`;
+
+  if (user) {
+    $('btn-open-auth').classList.add('hidden');
+    $('user-chip').classList.remove('hidden');
+    $('user-avatar').textContent = firstName.charAt(0).toUpperCase();
+  } else {
+    $('btn-open-auth').classList.remove('hidden');
+    $('user-chip').classList.add('hidden');
+  }
+}
+
+function updateApiStatusBadges() {
+  const gmapsBadge = $('gmaps-api-badge');
+  if (gmapsBadge) {
+    const live = Boolean(state.config?.googleMaps?.configured);
+    gmapsBadge.textContent = live ? 'Google Maps Live' : 'Needs API Key';
+    gmapsBadge.className = `priority-pill ${live ? '' : 'secondary'}`;
+  }
+  const waBadge = $('whatsapp-api-badge');
+  if (waBadge) {
+    const waLive = Boolean(state.config?.notifications?.whatsappConfigured);
+    waBadge.textContent = waLive
+      ? state.config?.notifications?.whatsappCloud
+        ? 'Cloud API Live'
+        : 'Twilio Live'
+      : 'Demo Mode';
+    waBadge.className = `priority-pill ${waLive ? '' : 'secondary'}`;
+  }
+}
+
+async function hydrateWebsiteFeatures(user = null) {
+  updateUserHeaderUI(user);
+  updateApiStatusBadges();
+
+  await Promise.all([
+    loadContacts(),
+    loadJourneys(),
+    loadNotifications(),
+    loadSettings(),
+  ]);
+
+  attachAutocomplete($('planner-from'), (p) => {
+    state.planner.origin = p;
+  });
+  attachAutocomplete($('planner-to'), (p) => {
+    state.planner.destination = p;
+  });
+
+  await previewPlannerRoute();
+  renderLiveTracking();
+  renderDashboard();
+  detectBrowserGps(true);
+}
+
+function detectBrowserGps(silent = false) {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      const lat = Number(pos.coords.latitude.toFixed(6));
+      const lng = Number(pos.coords.longitude.toFixed(6));
+      const addr = await reverseGeocode(lat, lng);
+      state.gps.lastCoords = { lat, lng, accuracy: Math.round(pos.coords.accuracy || 15) };
+      state.gps.lastAddress = addr;
+      $('dash-location-val').textContent = addr;
+      if (!silent) showToast('Current GPS location updated.', 'success');
+    },
+    () => {
+      if (!silent) showToast('Location permission denied — using Indiranagar, Bengaluru.', 'info');
+    },
+    { enableHighAccuracy: true, timeout: 6000 }
+  );
+}
+
+async function loadContacts() {
+  const res = await apiRequest('/api/contacts');
+  state.contacts = res.contacts || [];
+  renderContacts();
+}
+
+async function loadJourneys() {
+  const res = await apiRequest(`/api/journeys?userId=${encodeURIComponent(state.user?.id || 'usr_priya_demo')}`);
+  state.journeys = res.journeys || [];
+  state.activeJourney = state.journeys.find((j) => j.status !== 'completed') || null;
+  if (state.activeJourney) startDurationTicker();
+  renderDashboard();
+  renderLiveTracking();
+  renderHistory();
+}
+
+async function loadNotifications() {
+  const res = await apiRequest('/api/notifications');
+  state.notifications = res.notifications || [];
+  const unread = state.notifications.filter((n) => !n.read).length;
+  $('bell-count').textContent = String(unread);
+  $('bell-count').classList.toggle('hidden', unread === 0);
+}
+
+async function loadSettings() {
+  const res = await apiRequest('/api/settings');
+  const s = res.settings || {};
+  $('set-threshold').value = s.deviationThresholdMeters || 100;
+  $('set-threshold-val').textContent = `${s.deviationThresholdMeters || 100}m`;
+  $('set-persistent').value = String(s.persistentCount || 3);
+  $('set-auto-wa-path').checked = s.autoWhatsappOnPathChange !== false;
+  $('set-sms').checked = s.sms !== false;
+  $('set-wa').checked = s.whatsapp !== false;
+  if ($('dash-radar-val')) {
+    $('dash-radar-val').textContent = `${s.deviationThresholdMeters || 100}m · ${
+      s.autoWhatsappOnPathChange !== false ? 'Auto WhatsApp' : 'Manual Alert'
+    }`;
+  }
+}
+
+function renderDashboard() {
+  $('dash-location-val').textContent = state.gps.lastAddress || 'Indiranagar, Bengaluru';
+  const statusEl = $('dash-journey-status');
+  if (state.activeJourney && state.activeJourney.status !== 'completed') {
+    const labelMap = {
+      on_track: 'On Track',
+      deviation_detected: 'Deviation >100m',
+      awaiting_confirmation: 'Check Safety',
+      alert_sent: 'Alert Sent',
+    };
+    statusEl.textContent = labelMap[state.activeJourney.status] || 'Active';
+  } else {
+    statusEl.textContent = 'Not Started';
+  }
+}
+
+async function previewPlannerRoute() {
+  const fromTxt = $('planner-from').value.trim() || 'Indiranagar, Bengaluru';
+  const toTxt = $('planner-to').value.trim() || 'MG Road, Bengaluru';
+  try {
+    const orig = await geocodeLocation(fromTxt, state.gps.lastCoords);
+    const dest = await geocodeLocation(toTxt, orig);
+    const routes = await computeAlternativeRoutes(orig, dest);
+    const route = routes[0];
+    state.planner.origin = orig;
+    state.planner.destination = dest;
+    state.planner.route = route;
+
+    $('planner-eta-text').textContent = route.etaText || '25 min';
+    $('planner-dist-text').textContent = `(${route.distanceText || '8.5 km'})`;
+
+    renderRouteMap($('planner-map-canvas'), {
+      origin: orig,
+      destination: dest,
+      routePath: route.path,
+    });
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+function renderLiveTracking() {
+  const j = state.activeJourney;
+  const waLink = $('live-whatsapp-open-link');
+  const iconEl = $('live-normal-icon');
+
+  if (!j || j.status === 'completed') {
+    $('live-status-label').textContent = 'Not Started';
+    $('live-eta-chip').textContent = '--';
+    $('live-distance').textContent = '--';
+    $('live-duration').textContent = '00:00';
+    if ($('live-offroute')) {
+      $('live-offroute').textContent = '0m / 100m';
+      $('live-offroute').style.color = '#FFFFFF';
+    }
+    $('live-normal-text').textContent = 'Start a journey above to monitor live GPS and 100m deviation.';
+    if (iconEl) {
+      iconEl.textContent = '✓';
+      iconEl.style.background = '#1EC86D';
+    }
+    waLink?.classList.add('hidden');
+    renderRouteMap($('live-map-canvas'), {
+      origin: state.planner.origin,
+      destination: state.planner.destination,
+      routePath: state.planner.route?.path || [],
+    });
+    return;
+  }
+
+  const labelMap = {
+    on_track: 'On Track',
+    deviation_detected: 'Deviation Detected',
+    awaiting_confirmation: 'Confirm Safety',
+    alert_sent: 'Emergency Alert Sent',
+  };
+  $('live-status-label').textContent = labelMap[j.status] || 'On Track';
+  $('live-eta-chip').textContent = j.etaText || '12 min';
+  $('live-duration').textContent = formatDuration(j.startedAt);
+  $('live-distance').textContent = j.distanceText || '6.2 km';
+
+  const thresholdM = j.alertSettings?.deviationThresholdMeters || 100;
+  const offM = j.distanceFromRouteMeters ?? 0;
+  if ($('live-offroute')) {
+    $('live-offroute').textContent = `${offM}m / ${thresholdM}m`;
+    $('live-offroute').style.color = offM > thresholdM ? '#F43F5E' : '#FFFFFF';
+  }
+
+  const waDelivery = state.lastAutoWhatsappAlert?.deliveries?.find((d) => d.whatsappUrl);
+  if (j.status === 'on_track') {
+    $('live-normal-text').textContent = `Route is normal (within ${thresholdM}m)`;
+    if (iconEl) {
+      iconEl.textContent = '✓';
+      iconEl.style.background = '#1EC86D';
+    }
+    waLink?.classList.add('hidden');
+  } else if (j.status === 'deviation_detected') {
+    $('live-normal-text').textContent = `Off route by ${offM}m (>${thresholdM}m threshold) — confirming...`;
+    if (iconEl) {
+      iconEl.textContent = '!';
+      iconEl.style.background = '#F2A54A';
+    }
+    waLink?.classList.add('hidden');
+  } else {
+    const names = (state.lastAutoWhatsappAlert?.deliveries || [])
+      .filter((d) => d.channel?.includes('WhatsApp'))
+      .map((d) => d.contactName)
+      .join(', ');
+    $('live-normal-text').textContent = names
+      ? `Deviation >${thresholdM}m (${offM}m) · Auto WhatsApp sent to ${names}`
+      : `Deviation detected (${offM}m from route, >${thresholdM}m)`;
+    if (iconEl) {
+      iconEl.textContent = '!';
+      iconEl.style.background = '#F43F5E';
+    }
+    if (waLink && waDelivery?.whatsappUrl) {
+      waLink.href = waDelivery.whatsappUrl;
+      waLink.classList.remove('hidden');
+    } else {
+      waLink?.classList.add('hidden');
+    }
+  }
+
+  renderRouteMap($('live-map-canvas'), {
+    origin: j.origin,
+    destination: j.destination,
+    routePath: j.routePath,
+    currentLocation: j.lastLocation,
+    status: j.status,
+  });
+}
+
+function renderContacts() {
+  const list = $('contacts-list');
+  if (!state.contacts.length) {
+    list.innerHTML = '<div class="glass-card contact-row-card"><span class="dash-subtitle">No emergency contacts added yet. Click + Add Contact.</span></div>';
+    return;
+  }
+  list.innerHTML = state.contacts
+    .map(
+      (c) => `
+      <div class="glass-card contact-row-card">
+        <div class="contact-left">
+          <div class="contact-avatar">${escapeHtml((c.name || 'C').charAt(0).toUpperCase())}</div>
+          <div>
+            <strong>${escapeHtml(c.name)}</strong>
+            <span>${escapeHtml(c.phone)} ${c.notifyWhatsapp !== false ? '· Auto WhatsApp' : ''}</span>
+          </div>
+        </div>
+        <div class="contact-right">
+          <span class="priority-pill ${c.priority === 'Secondary' ? 'secondary' : ''}">${escapeHtml(c.priority || 'Primary')}</span>
+          <button type="button" class="icon-action-btn" data-edit-contact="${escapeHtml(c.id)}" title="Edit">✎</button>
+          <button type="button" class="icon-action-btn del" data-del-contact="${escapeHtml(c.id)}" title="Delete">🗑</button>
+        </div>
+      </div>`
+    )
+    .join('');
+}
+
+function renderHistory() {
+  const list = $('history-list');
+  if (!state.journeys.length) {
+    list.innerHTML = '<div class="glass-card contact-row-card"><span class="dash-subtitle">No journeys recorded yet.</span></div>';
+    return;
+  }
+  list.innerHTML = state.journeys
+    .map(
+      (j) => `
+      <div class="glass-card contact-row-card">
+        <div class="contact-left">
+          <div class="contact-avatar">R</div>
+          <div>
+            <strong>${escapeHtml(j.origin?.label || 'Origin')} → ${escapeHtml(j.destination?.label || 'Destination')}</strong>
+            <span>${new Date(j.startedAt).toLocaleString()} · ${escapeHtml(j.distanceText || '--')}</span>
+          </div>
+        </div>
+        <span class="priority-pill ${j.status === 'alert_sent' ? 'secondary' : ''}">${escapeHtml(j.status)}</span>
+      </div>`
+    )
+    .join('');
+}
+
+function startDurationTicker() {
+  clearInterval(state.durationTimerId);
+  state.durationTimerId = setInterval(() => {
+    if (state.activeJourney && state.activeJourney.status !== 'completed') {
+      $('live-duration').textContent = formatDuration(state.activeJourney.startedAt);
+    }
+  }, 1000);
+}
+
+function startGpsWatch() {
+  stopGpsWatch();
+  if (!navigator.geolocation) return;
+  state.gps.watchId = navigator.geolocation.watchPosition(
+    async (pos) => {
+      const lat = Number(pos.coords.latitude.toFixed(6));
+      const lng = Number(pos.coords.longitude.toFixed(6));
+      const accuracy = Math.round(pos.coords.accuracy || 15);
+      state.gps.lastCoords = { lat, lng, accuracy };
+      if (state.activeJourney && state.activeJourney.status !== 'completed') {
+        await pushLocationUpdate(lat, lng, accuracy);
+      }
+    },
+    () => {},
+    { enableHighAccuracy: true, maximumAge: 5000 }
+  );
+}
+
+function stopGpsWatch() {
+  if (state.gps.watchId !== null && navigator.geolocation) {
+    navigator.geolocation.clearWatch(state.gps.watchId);
+    state.gps.watchId = null;
+  }
+}
+
+async function pushLocationUpdate(lat, lng, accuracy = 12) {
+  if (!state.activeJourney) return;
+  const res = await apiRequest(`/api/journeys/${state.activeJourney.id}/location`, {
+    method: 'POST',
+    body: JSON.stringify({ lat, lng, accuracy, contacts: state.contacts }),
+  });
+  if (res.ignoredLowAccuracy) return;
+
+  state.activeJourney.status = res.status;
+  state.activeJourney.distanceFromRouteMeters = res.distanceFromRouteMeters;
+  state.activeJourney.lastLocation = res.lastLocation;
+  state.activeJourney.requiresConfirmation = res.requiresConfirmation;
+
+  if (res.autoWhatsappAlert) {
+    state.lastAutoWhatsappAlert = res.autoWhatsappAlert;
+    const names = (res.autoWhatsappAlert.deliveries || [])
+      .filter((d) => d.channel?.includes('WhatsApp'))
+      .map((d) => d.contactName)
+      .join(', ');
+    showToast(`Path changed (>100m)! Auto WhatsApp alert sent to ${names || 'added contacts'}.`, 'error');
+    loadNotifications();
+  } else if (res.status === 'deviation_detected') {
+    showToast(`Off-route (${res.distanceFromRouteMeters}m > 100m) — reading ${res.consecutiveDeviations}/${res.persistentCountRequired}.`, 'info');
+  } else if (res.status === 'on_track') {
+    state.lastAutoWhatsappAlert = null;
+  }
+
+  renderDashboard();
+  renderLiveTracking();
+
+  if (res.requiresConfirmation && !state.deviationModal.open) {
+    openDeviationModal(res.distanceFromRouteMeters);
+  }
+}
+
+function openDeviationModal(dist) {
+  state.deviationModal.open = true;
+  state.deviationModal.secondsLeft = 30;
+  $('dev-modal-desc').textContent = `Your GPS position is ${dist}m away from the planned route (>100m). Confirm if this route change is intentional.`;
+  $('dev-countdown-sec').textContent = '30s';
+  $('modal-deviation').classList.remove('hidden');
+
+  clearInterval(state.deviationModal.timerId);
+  state.deviationModal.timerId = setInterval(async () => {
+    state.deviationModal.secondsLeft -= 1;
+    $('dev-countdown-sec').textContent = `${state.deviationModal.secondsLeft}s`;
+    if (state.deviationModal.secondsLeft <= 0) {
+      clearInterval(state.deviationModal.timerId);
+      await handleDeviation('timeout');
+    }
+  }, 1000);
+}
+
+async function handleDeviation(action) {
+  clearInterval(state.deviationModal.timerId);
+  state.deviationModal.open = false;
+  $('modal-deviation').classList.add('hidden');
+  if (!state.activeJourney) return;
+
+  const res = await apiRequest(`/api/journeys/${state.activeJourney.id}/confirm-deviation`, {
+    method: 'POST',
+    body: JSON.stringify({ action, contacts: state.contacts, userName: state.user?.name || 'Priya Sharma' }),
+  });
+  state.activeJourney = res.journey;
+  renderDashboard();
+  renderLiveTracking();
+  if (res.alert) {
+    showSosResult(res.alert);
+  } else {
+    showToast('Route confirmed safe. Journey stays On Track.', 'success');
+  }
+}
+
+async function triggerSos() {
+  try {
+    const loc = state.activeJourney?.lastLocation || state.gps.lastCoords || {
+      lat: 12.9784,
+      lng: 77.6408,
+      address: state.gps.lastAddress,
+    };
+    const res = await apiRequest('/api/alerts/sos', {
+      method: 'POST',
+      body: JSON.stringify({
+        journeyId: state.activeJourney?.id,
+        userId: state.user?.id || 'usr_priya_demo',
+        userName: state.user?.name || 'Priya Sharma',
+        location: loc,
+        contacts: state.contacts,
+      }),
+    });
+    if (state.activeJourney) {
+      state.activeJourney.status = 'alert_sent';
+      renderLiveTracking();
+      renderDashboard();
+    }
+    await loadNotifications();
+    showSosResult(res.alert);
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+}
+
+function showSosResult(alert) {
+  $('sos-modal-summary').textContent = `${alert.reason} (${alert.mode === 'live' ? 'Live SMS/WhatsApp' : 'Demo Mode'})`;
+  $('sos-modal-deliveries').innerHTML = (alert.deliveries || [])
+    .map(
+      (d) => `
+      <div class="glass-card contact-row-card" style="padding:10px 14px;">
+        <div><strong>${escapeHtml(d.contactName)}</strong><span> · ${escapeHtml(d.channel)}</span></div>
+        ${
+          d.whatsappUrl
+            ? `<a href="${escapeHtml(d.whatsappUrl)}" target="_blank" rel="noopener noreferrer" class="priority-pill">Open WhatsApp</a>`
+            : `<span class="priority-pill">${escapeHtml(d.status)}</span>`
+        }
+      </div>`
+    )
+    .join('');
+  $('modal-sos-result').classList.remove('hidden');
+}
+
+function bindEvents() {
+  // Nav highlighting & mobile drawer
+  document.querySelectorAll('.nav-link[data-sec]').forEach((link) => {
+    link.addEventListener('click', () => {
+      document.querySelectorAll('.nav-link[data-sec]').forEach((l) => {
+        l.classList.toggle('active', l.dataset.sec === link.dataset.sec);
+      });
+      $('mobile-drawer')?.classList.add('hidden');
+    });
+  });
+  $('btn-mobile-menu')?.addEventListener('click', () => {
+    $('mobile-drawer')?.classList.toggle('hidden');
+  });
+
+  // Auth modal controls
+  $('btn-open-auth').addEventListener('click', () => openAuthModal('login'));
+  $('btn-close-auth-modal').addEventListener('click', closeAuthModal);
+  document.querySelectorAll('.auth-tab').forEach((t) => {
+    t.addEventListener('click', () => setAuthPanel(t.dataset.authMode));
+  });
+  document.querySelectorAll('.pw-eye-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const inp = $(btn.dataset.target);
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    });
+  });
+
+  $('form-login').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('login-error').classList.add('hidden');
+    try {
+      const res = await apiRequest('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          identifier: $('login-identifier').value.trim(),
+          password: $('login-password').value,
+        }),
+      });
+      saveSession(res.token, res.user, $('login-remember').checked);
+      closeAuthModal();
+      showToast(`Signed in as ${res.user.name}`, 'success');
+      await hydrateWebsiteFeatures(res.user);
+    } catch (err) {
+      $('login-error').textContent = err.message;
+      $('login-error').classList.remove('hidden');
+    }
+  });
+
+  $('form-signup').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('signup-error').classList.add('hidden');
+    try {
+      const res = await apiRequest('/api/auth/signup', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: $('signup-name').value.trim(),
+          phone: $('signup-phone').value.trim(),
+          password: $('signup-password').value,
+          role: 'user',
+        }),
+      });
+      saveSession(res.token, res.user, true);
+      closeAuthModal();
+      showToast('Account created!', 'success');
+      await hydrateWebsiteFeatures(res.user);
+    } catch (err) {
+      $('signup-error').textContent = err.message;
+      $('signup-error').classList.remove('hidden');
+    }
+  });
+
+  $('btn-google-login').addEventListener('click', async () => {
+    try {
+      const res = await apiRequest('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ identifier: 'priya@sheguard.app', password: 'Password123!' }),
+      });
+      saveSession(res.token, res.user, true);
+      closeAuthModal();
+      showToast('Signed in as Priya Sharma', 'success');
+      await hydrateWebsiteFeatures(res.user);
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  $('btn-otp-login-start').addEventListener('click', async () => {
+    const idf = $('login-identifier').value.trim() || '+91 9876543210';
+    state.pendingOtpIdentifier = idf;
+    const otp = await apiRequest('/api/auth/request-otp', {
+      method: 'POST',
+      body: JSON.stringify({ identifier: idf, purpose: 'login' }),
+    });
+    $('otp-target-label').textContent = idf;
+    $('demo-otp-banner').textContent = `Demo OTP: ${otp.demoOtp}`;
+    $('demo-otp-banner').classList.remove('hidden');
+    setAuthPanel('otp');
+  });
+
+  $('btn-resend-otp').addEventListener('click', async () => {
+    const otp = await apiRequest('/api/auth/request-otp', {
+      method: 'POST',
+      body: JSON.stringify({ identifier: state.pendingOtpIdentifier || '+91 9876543210' }),
+    });
+    $('demo-otp-banner').textContent = `Demo OTP: ${otp.demoOtp}`;
+  });
+  $('btn-otp-back').addEventListener('click', () => setAuthPanel('login'));
+
+  $('form-otp').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('otp-error').classList.add('hidden');
+    try {
+      const res = await apiRequest('/api/auth/otp-login', {
+        method: 'POST',
+        body: JSON.stringify({
+          identifier: state.pendingOtpIdentifier,
+          code: $('otp-code-input').value.trim(),
+        }),
+      });
+      saveSession(res.token, res.user, true);
+      closeAuthModal();
+      await hydrateWebsiteFeatures(res.user);
+    } catch (err) {
+      $('otp-error').textContent = err.message;
+      $('otp-error').classList.remove('hidden');
+    }
+  });
+
+  $('btn-goto-forgot').addEventListener('click', () => {
+    state.forgotStep = 1;
+    $('forgot-step-2').classList.add('hidden');
+    $('btn-forgot-submit').textContent = 'Send OTP →';
+    setAuthPanel('forgot');
+  });
+  $('btn-forgot-back').addEventListener('click', () => setAuthPanel('login'));
+
+  $('form-forgot').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('forgot-error').classList.add('hidden');
+    const idf = $('forgot-identifier').value.trim();
+    try {
+      if (state.forgotStep === 1) {
+        const otp = await apiRequest('/api/auth/request-otp', {
+          method: 'POST',
+          body: JSON.stringify({ identifier: idf, purpose: 'reset' }),
+        });
+        state.forgotStep = 2;
+        $('forgot-step-2').classList.remove('hidden');
+        $('forgot-demo-otp').textContent = `Demo OTP: ${otp.demoOtp}`;
+        $('forgot-demo-otp').classList.remove('hidden');
+        $('btn-forgot-submit').textContent = 'Reset Password →';
+      } else {
+        await apiRequest('/api/auth/reset-password', {
+          method: 'POST',
+          body: JSON.stringify({
+            identifier: idf,
+            code: $('forgot-otp-code').value.trim(),
+            newPassword: $('forgot-new-password').value,
+          }),
+        });
+        showToast('Password updated. Please login.', 'success');
+        setAuthPanel('login');
+      }
+    } catch (err) {
+      $('forgot-error').textContent = err.message;
+      $('forgot-error').classList.remove('hidden');
+    }
+  });
+
+  $('btn-logout').addEventListener('click', async () => {
+    clearSession();
+    showToast('Signed out.', 'info');
+    await hydrateWebsiteFeatures(null);
+  });
+
+  $('card-current-location').addEventListener('click', () => detectBrowserGps(false));
+
+  // Bell / Notifications Modal
+  $('btn-bell').addEventListener('click', async () => {
+    await loadNotifications();
+    $('notif-modal-list').innerHTML = state.notifications.length
+      ? state.notifications
+          .slice(0, 6)
+          .map(
+            (n) => `
+            <div class="glass-card contact-row-card" style="padding:10px 14px;">
+              <div><strong>${escapeHtml(n.title)}</strong><span> · ${escapeHtml(n.message)}</span></div>
+            </div>`
+          )
+          .join('')
+      : '<p class="dash-subtitle">No notifications yet.</p>';
+    $('modal-notifications').classList.remove('hidden');
+    await apiRequest('/api/notifications/read', { method: 'POST', body: JSON.stringify({}) });
+    $('bell-count').classList.add('hidden');
+  });
+  $('btn-close-notif').addEventListener('click', () => $('modal-notifications').classList.add('hidden'));
+
+  // Start Journey Planner
+  $('btn-detect-gps').addEventListener('click', () => {
+    detectBrowserGps(false);
+    if (state.gps.lastAddress) $('planner-from').value = state.gps.lastAddress;
+    previewPlannerRoute();
+  });
+  $('btn-preview-route').addEventListener('click', previewPlannerRoute);
+  $('planner-to').addEventListener('change', previewPlannerRoute);
+
+  $('btn-start-journey-go').addEventListener('click', async () => {
+    await previewPlannerRoute();
+    const route = state.planner.route;
+    if (!route) return;
+    try {
+      const res = await apiRequest('/api/journeys/start', {
+        method: 'POST',
+        body: JSON.stringify({
+          userId: state.user?.id || 'usr_priya_demo',
+          userName: state.user?.name || 'Priya Sharma',
+          origin: state.planner.origin,
+          destination: state.planner.destination,
+          routePath: route.path,
+          etaText: route.etaText,
+          distanceText: route.distanceText,
+          contacts: state.contacts,
+          notifyContactsOnStart: true,
+        }),
+      });
+      state.activeJourney = res.journey;
+      state.simStep = 0;
+      state.lastAutoWhatsappAlert = null;
+      startDurationTicker();
+      startGpsWatch();
+      renderDashboard();
+      renderLiveTracking();
+      showToast('Journey started! Live 100m tracking active below.', 'success');
+      $('sec-live-tracking').scrollIntoView({ behavior: 'smooth' });
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  // Live Tracking Stop & Direct Deviation Test
+  $('btn-stop-journey').addEventListener('click', async () => {
+    if (!state.activeJourney) return showToast('No active journey running.', 'info');
+    await apiRequest(`/api/journeys/${state.activeJourney.id}/stop`, { method: 'POST' });
+    stopGpsWatch();
+    clearInterval(state.durationTimerId);
+    state.activeJourney = null;
+    state.lastAutoWhatsappAlert = null;
+    await loadJourneys();
+    showToast('Journey stopped safely.', 'success');
+  });
+
+  async function simulateDeviationPing() {
+    if (!state.activeJourney?.routePath?.length) {
+      return showToast('Start a journey first in "Start Journey" above.', 'info');
+    }
+    const pt = state.activeJourney.lastLocation || state.activeJourney.routePath[0];
+    // ~150m north offset (> 100m threshold)
+    await pushLocationUpdate(Number((pt.lat + 0.0014).toFixed(6)), Number((pt.lng + 0.0002).toFixed(6)), 10);
+  }
+
+  $('btn-live-sim-deviate').addEventListener('click', simulateDeviationPing);
+  $('btn-sim-deviate').addEventListener('click', async () => {
+    await simulateDeviationPing();
+    $('sec-live-tracking').scrollIntoView({ behavior: 'smooth' });
+  });
+
+  $('btn-sim-step').addEventListener('click', async () => {
+    if (!state.activeJourney?.routePath?.length) return showToast('Start a journey first.', 'info');
+    state.simStep = Math.min(state.activeJourney.routePath.length - 1, state.simStep + 2);
+    const pt = state.activeJourney.routePath[state.simStep];
+    await pushLocationUpdate(pt.lat, pt.lng, 10);
+    $('sec-live-tracking').scrollIntoView({ behavior: 'smooth' });
+  });
+
+  $('btn-sim-return').addEventListener('click', async () => {
+    if (!state.activeJourney?.routePath?.length) return showToast('Start a journey first.', 'info');
+    const pt = state.activeJourney.routePath[state.simStep] || state.activeJourney.routePath[0];
+    await pushLocationUpdate(pt.lat, pt.lng, 10);
+    $('sec-live-tracking').scrollIntoView({ behavior: 'smooth' });
+  });
+
+  // SOS Buttons
+  $('btn-hero-sos-home').addEventListener('click', triggerSos);
+  $('btn-hero-sos').addEventListener('click', triggerSos);
+  $('btn-mini-sos').addEventListener('click', triggerSos);
+  $('btn-close-sos-modal').addEventListener('click', () => $('modal-sos-result').classList.add('hidden'));
+
+  // Deviation Modal
+  $('btn-dev-safe').addEventListener('click', () => handleDeviation('safe'));
+  $('btn-dev-alert').addEventListener('click', () => handleDeviation('alert'));
+
+  // Emergency Contacts CRUD
+  $('btn-add-contact').addEventListener('click', () => {
+    $('contact-edit-id').value = '';
+    $('form-contact').reset();
+    $('contact-wa-path').checked = true;
+    $('form-contact').classList.remove('hidden');
+  });
+  $('btn-cancel-contact').addEventListener('click', () => $('form-contact').classList.add('hidden'));
+
+  $('form-contact').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = $('contact-edit-id').value;
+    const payload = {
+      name: $('contact-name').value.trim(),
+      phone: $('contact-phone').value.trim(),
+      priority: $('contact-priority').value,
+      notifyWhatsapp: $('contact-wa-path').checked,
+    };
+    if (id) {
+      await apiRequest(`/api/contacts/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+    } else {
+      await apiRequest('/api/contacts', { method: 'POST', body: JSON.stringify(payload) });
+    }
+    $('form-contact').classList.add('hidden');
+    await loadContacts();
+    showToast('Contact saved.', 'success');
+  });
+
+  $('contacts-list').addEventListener('click', async (e) => {
+    const editId = e.target.closest('[data-edit-contact]')?.dataset.editContact;
+    const delId = e.target.closest('[data-del-contact]')?.dataset.delContact;
+    if (editId) {
+      const c = state.contacts.find((x) => x.id === editId);
+      if (!c) return;
+      $('contact-edit-id').value = c.id;
+      $('contact-name').value = c.name;
+      $('contact-phone').value = c.phone;
+      $('contact-priority').value = c.priority || 'Primary';
+      $('contact-wa-path').checked = c.notifyWhatsapp !== false;
+      $('form-contact').classList.remove('hidden');
+    } else if (delId) {
+      await apiRequest(`/api/contacts/${delId}`, { method: 'DELETE' });
+      await loadContacts();
+      showToast('Contact deleted.', 'info');
+    }
+  });
+
+  // Settings
+  $('set-threshold').addEventListener('input', (e) => {
+    $('set-threshold-val').textContent = `${e.target.value}m`;
+  });
+
+  $('form-settings').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await apiRequest('/api/settings', {
+      method: 'PUT',
+      body: JSON.stringify({
+        deviationThresholdMeters: Number($('set-threshold').value),
+        persistentCount: Number($('set-persistent').value),
+        autoWhatsappOnPathChange: $('set-auto-wa-path').checked,
+        sms: $('set-sms').checked,
+        whatsapp: $('set-wa').checked,
+      }),
+    });
+    await loadSettings();
+    showToast('Settings saved.', 'success');
+  });
+
+  $('form-gmaps-key').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const res = await apiRequest('/api/config/google-maps', {
+        method: 'POST',
+        body: JSON.stringify({ apiKey: $('input-gmaps-key').value.trim() }),
+      });
+      state.config = await apiRequest('/api/config');
+      const loaded = await initMapsService({ configured: true, apiKey: res.apiKey }, true);
+      updateApiStatusBadges();
+      await previewPlannerRoute();
+      renderLiveTracking();
+      showToast(
+        loaded.mode === 'live'
+          ? 'Google Maps API live!'
+          : 'Google Maps key saved, but Google Maps JS failed to load (verify billing/key restrictions).',
+        loaded.mode === 'live' ? 'success' : 'error'
+      );
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  $('wa-provider-select')?.addEventListener('change', (e) => {
+    const isCloud = e.target.value === 'cloud';
+    $('wa-cloud-fields').classList.toggle('hidden', !isCloud);
+    $('wa-twilio-fields').classList.toggle('hidden', isCloud);
+  });
+
+  $('form-whatsapp-api')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const provider = $('wa-provider-select').value;
+    try {
+      await apiRequest('/api/config/whatsapp', {
+        method: 'POST',
+        body: JSON.stringify({
+          provider,
+          whatsappCloudToken: $('wa-cloud-token').value.trim(),
+          whatsappPhoneNumberId: $('wa-cloud-phone-id').value.trim(),
+          twilioSid: $('wa-twilio-sid').value.trim(),
+          twilioAuthToken: $('wa-twilio-token').value.trim(),
+          twilioWhatsappFrom: $('wa-twilio-from').value.trim(),
+        }),
+      });
+      state.config = await apiRequest('/api/config');
+      updateApiStatusBadges();
+      showToast('WhatsApp API credentials saved and activated!', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  $('btn-test-whatsapp-api')?.addEventListener('click', async () => {
+    try {
+      const firstContact = state.contacts[0];
+      const res = await apiRequest('/api/notifications/whatsapp/test', {
+        method: 'POST',
+        body: JSON.stringify({
+          phone: firstContact?.phone,
+          contactName: firstContact?.name,
+        }),
+      });
+      showSosResult(res.report);
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+}
+
+async function bootstrap() {
+  // Always start from the Home Page top
+  if (window.location.hash) {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+  window.scrollTo(0, 0);
+
+  bindEvents();
+  try {
+    state.config = await apiRequest('/api/config');
+    await initMapsService(state.config.googleMaps);
+  } catch {
+    await initMapsService({ configured: false });
+  }
+
+  let activeUser = null;
+  const token = getSavedToken();
+  const saved = getSavedUser();
+  if (token && saved) {
+    try {
+      const me = await apiRequest('/api/auth/me');
+      updateSavedUser(me.user);
+      activeUser = me.user;
+    } catch {
+      clearSession();
+    }
+  }
+
+  await hydrateWebsiteFeatures(activeUser);
+}
+
+bootstrap();

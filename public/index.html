@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#07090D" />
+  <title>SHEGUARD — Your Journey. Your Safety. Your Control.</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- =========================================================
+       UNIFIED NAVBAR (ALWAYS VISIBLE)
+       ========================================================= -->
+  <header class="hr-nav">
+    <div class="hr-container hr-nav-inner">
+      <a href="#top" class="hr-brand">
+        <span class="hr-brand-text">SHEGUARD</span>
+        <span class="hr-brand-cube" aria-hidden="true"></span>
+      </a>
+
+      <nav class="hr-app-nav" id="main-nav" aria-label="Primary">
+        <a href="#top" class="nav-link active" data-sec="top">Home</a>
+        <a href="#sec-dashboard" class="nav-link" data-sec="sec-dashboard">Dashboard</a>
+        <a href="#sec-start-journey" class="nav-link" data-sec="sec-start-journey">Start Journey</a>
+        <a href="#sec-live-tracking" class="nav-link" data-sec="sec-live-tracking">Live Tracking</a>
+        <a href="#sec-contacts" class="nav-link" data-sec="sec-contacts">Contacts</a>
+        <a href="#sec-history" class="nav-link" data-sec="sec-history">History</a>
+        <a href="#sec-settings" class="nav-link" data-sec="sec-settings">Settings</a>
+      </nav>
+
+      <div class="hr-nav-actions">
+        <button type="button" id="btn-bell" class="bell-btn" aria-label="Notifications">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm6-6v-5a6 6 0 1 0-12 0v5l-2 2v1h16v-1l-2-2z"/></svg>
+          <span id="bell-count" class="bell-badge">2</span>
+        </button>
+        <button type="button" id="btn-mini-sos" class="hr-btn-coral">SOS</button>
+        <button type="button" id="btn-open-auth" class="hr-btn-outline">Login</button>
+        <div id="user-chip" class="user-chip hidden">
+          <div class="user-avatar" id="user-avatar">P</div>
+          <button type="button" id="btn-logout" class="hr-btn-outline" style="padding:6px 10px;">Logout</button>
+        </div>
+        <button type="button" id="btn-mobile-menu" class="icon-dark-btn mobile-only" aria-label="Menu">☰</button>
+      </div>
+    </div>
+
+    <div id="mobile-drawer" class="mobile-app-drawer hidden">
+      <a href="#top" class="nav-link" data-sec="top">Home</a>
+      <a href="#sec-dashboard" class="nav-link" data-sec="sec-dashboard">Dashboard</a>
+      <a href="#sec-start-journey" class="nav-link" data-sec="sec-start-journey">Start Journey</a>
+      <a href="#sec-live-tracking" class="nav-link" data-sec="sec-live-tracking">Live Tracking</a>
+      <a href="#sec-contacts" class="nav-link" data-sec="sec-contacts">Emergency Contacts</a>
+      <a href="#sec-history" class="nav-link" data-sec="sec-history">Journey History</a>
+      <a href="#sec-settings" class="nav-link" data-sec="sec-settings">Settings</a>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       SECTION 1: HOME HERO (ALWAYS STARTS HERE)
+       ========================================================= -->
+  <section id="top" class="hr-hero">
+    <div class="hr-hero-glow" aria-hidden="true"></div>
+    <div class="hr-container hr-hero-inner">
+      <h1 class="hr-hero-title">
+        The future<br />
+        of personal safety<br />
+        is
+        <span class="hr-inline-icon shield" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="44" height="44" fill="none">
+            <path d="M20 4L6 10v10c0 9 6 16.5 14 19 8-2.5 14-10 14-19V10L20 4z" stroke="#1EC86D" stroke-width="2.4" fill="rgba(30,200,109,0.12)"/>
+            <path d="M14.5 20.5l3.8 3.8 7.5-7.8" stroke="#1EC86D" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="hr-word-bright">live</span>
+        <span class="hr-plus">+</span>
+        <span class="hr-inline-icon spark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="42" height="42" fill="none">
+            <path d="M20 4l4 11.5L35 20l-11 4.5L20 36l-4-11.5L5 20l11-4.5L20 4z" fill="url(#emeraldSpark)"/>
+            <defs>
+              <linearGradient id="emeraldSpark" x1="5" y1="4" x2="35" y2="36" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#34D399"/>
+                <stop offset="1" stop-color="#059669"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="hr-word-bright">protected</span>
+      </h1>
+
+      <p class="hr-hero-sub">
+        Your Journey. Your Safety. Your Control. Monitor your planned route live, detect deviations beyond 100 meters, and automatically alert trusted contacts on WhatsApp &amp; SMS.
+      </p>
+
+      <div class="hr-hero-ctas">
+        <a href="#sec-start-journey" class="hr-btn-emerald lg">Start Your Journey →</a>
+        <a href="#sec-live-tracking" class="hr-btn-hero-outline">Open Live Radar</a>
+        <button type="button" id="btn-hero-sos-home" class="hr-btn-coral lg">Emergency SOS</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SECTION 2: LIVE DASHBOARD (WHITE SECTION + BENTO CARDS)
+       ========================================================= -->
+  <section id="sec-dashboard" class="hr-white-section">
+    <div class="hr-container">
+      <div class="hr-section-head" style="margin-bottom:32px;">
+        <h2><span id="dash-greeting">Hello, Priya!</span> <span class="text-emerald">Safety Overview</span></h2>
+        <p>Live status, 100m deviation radar, and one-tap controls working directly inside the website.</p>
+      </div>
+
+      <!-- 3 Status Cards -->
+      <div class="status-cards-row" style="margin-bottom:28px;">
+        <div class="hr-float-box status-card" id="card-current-location" style="cursor:pointer;">
+          <div class="status-icon emerald-soft">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#1EC86D"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>
+          </div>
+          <div>
+            <span class="card-label">Current Location (Click to Refresh GPS)</span>
+            <strong id="dash-location-val" class="card-value">Indiranagar, Bengaluru</strong>
+          </div>
+        </div>
+
+        <div class="hr-float-box status-card">
+          <div class="status-icon emerald-soft">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#1EC86D"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.06 13.54L7.4 12l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41-5.64 5.66z"/></svg>
+          </div>
+          <div>
+            <span class="card-label">Journey Status</span>
+            <strong id="dash-journey-status" class="card-value emerald-text">Not Started</strong>
+          </div>
+        </div>
+
+        <div class="hr-float-box status-card">
+          <div class="status-icon emerald-soft">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1EC86D" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+          </div>
+          <div>
+            <span class="card-label">Deviation Radar</span>
+            <strong id="dash-radar-val" class="card-value">100m · Auto WhatsApp</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2 Signature Bento Cards -->
+      <div class="hr-bento-grid">
+        <article class="hr-bento-card">
+          <div class="hr-bento-copy">
+            <span class="emerald-pill" style="display:inline-block;margin-bottom:10px;">Live Route Guard</span>
+            <h3>Start Your Journey</h3>
+            <p>Plan your corridor on Google Maps, track live GPS, and notify loved ones automatically on &gt;100m path changes.</p>
+            <a href="#sec-start-journey" class="hr-btn-emerald" style="display:inline-block;">Plan &amp; Start Journey →</a>
+          </div>
+          <div class="hr-bento-visual">
+            <div class="mini-code-card">
+              <div class="mini-code-head">
+                <span>Corridor Monitor</span>
+                <span class="emerald-pill">Armed</span>
+              </div>
+              <div class="mini-route-bar"><span>Threshold</span><strong>100m</strong></div>
+              <div class="mini-progress"><div style="width:100%"></div></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="hr-bento-card sos-bento">
+          <div class="hr-bento-copy">
+            <span class="coral-pill" style="display:inline-block;margin-bottom:10px;">Instant Help</span>
+            <h3>Emergency SOS</h3>
+            <p>Immediately sends your live GPS Google Maps pin via WhatsApp &amp; SMS to all your added emergency contacts.</p>
+            <button type="button" id="btn-hero-sos" class="hr-btn-coral lg">Trigger Emergency SOS</button>
+          </div>
+          <div class="hr-bento-visual">
+            <div class="mini-code-card sos">
+              <div class="mini-code-head">
+                <span>Alert Channels</span>
+                <span class="coral-pill">24/7</span>
+              </div>
+              <div class="mini-route-bar"><span>WhatsApp + SMS</span><strong>Instant</strong></div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SECTION 3: START JOURNEY / ROUTE PLANNER (OBSIDIAN BAND)
+       ========================================================= -->
+  <section id="sec-start-journey" class="hr-dark-showcase" style="padding:72px 0;">
+    <div class="hr-container">
+      <div class="app-band-head">
+        <div>
+          <h2>Plan Your <span class="text-emerald">Journey</span></h2>
+          <p class="hr-dark-sub" style="margin-bottom:0;">Search your start &amp; destination, preview the route, and start live 100m monitoring.</p>
+        </div>
+        <button type="button" id="btn-detect-gps" class="hr-btn-outline">Use Current GPS</button>
+      </div>
+
+      <div class="route-inputs-stack" style="margin-bottom:20px;">
+        <div class="route-field-card">
+          <span class="route-field-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1EC86D" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </span>
+          <div class="route-field-body">
+            <small>From</small>
+            <input type="text" id="planner-from" value="Indiranagar, Bengaluru" placeholder="Your Current Location" />
+          </div>
+        </div>
+
+        <div class="route-field-card">
+          <span class="route-field-icon">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#F43F5E" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          </span>
+          <div class="route-field-body">
+            <small>To</small>
+            <input type="text" id="planner-to" value="MG Road, Bengaluru" placeholder="Enter Destination" />
+          </div>
+          <button type="button" id="btn-preview-route" class="hr-btn-outline" style="padding:6px 12px;">Preview</button>
+        </div>
+      </div>
+
+      <div class="planner-map-frame">
+        <div id="planner-map-canvas" class="map-canvas tall"></div>
+        <div class="planner-bottom-pill">
+          <div class="pill-eta-info">
+            <div>
+              <strong id="planner-eta-text">25 min</strong>
+              <small id="planner-dist-text">(8.5 km)</small>
+            </div>
+          </div>
+          <button type="button" id="btn-start-journey-go" class="hr-btn-emerald">Start Journey →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SECTION 4: LIVE TRACKING & 100m RADAR (WHITE SECTION)
+       ========================================================= -->
+  <section id="sec-live-tracking" class="hr-white-section" style="padding:72px 0;">
+    <div class="hr-container">
+      <div class="app-band-head" style="margin-bottom:20px;">
+        <div>
+          <h2 style="color:var(--ink);">Live <span class="text-emerald">Tracking</span></h2>
+          <p style="color:var(--slate);margin-top:4px;">Real-time GPS comparison against your planned route with automatic &gt;100m WhatsApp alerts.</p>
+        </div>
+        <div class="live-status-pill" style="background:var(--obsidian-2);padding:8px 14px;border-radius:999px;">
+          <span id="live-dot-indicator" class="green-dot"></span>
+          <span id="live-status-label">Not Started</span>
+        </div>
+      </div>
+
+      <div class="live-map-frame">
+        <div id="live-map-canvas" class="map-canvas tall"></div>
+        <div class="floating-eta-chip">
+          <span>ETA</span>
+          <strong id="live-eta-chip">--</strong>
+        </div>
+      </div>
+
+      <div class="live-dark-bar">
+        <div class="live-footer-controls">
+          <div class="live-metric">
+            <small>Journey Time</small>
+            <strong id="live-duration">00:00</strong>
+          </div>
+          <div class="live-metric">
+            <small>Distance</small>
+            <strong id="live-distance">--</strong>
+          </div>
+          <div class="live-metric">
+            <small>Off-Route</small>
+            <strong id="live-offroute">0m / 100m</strong>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="btn-live-sim-deviate" class="hr-btn-outline">Test &gt;100m Deviation</button>
+            <button type="button" id="btn-stop-journey" class="hr-btn-coral lg">|| Stop Journey</button>
+          </div>
+        </div>
+
+        <div id="live-normal-banner" class="route-normal-pill">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span class="check-circle" id="live-normal-icon">✓</span>
+            <span id="live-normal-text">Start a journey above to monitor live GPS and 100m deviation.</span>
+          </div>
+          <a id="live-whatsapp-open-link" href="#" target="_blank" rel="noopener noreferrer" class="hr-btn-emerald hidden" style="padding:7px 14px;font-size:0.8rem;">Open WhatsApp →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SECTION 5: EMERGENCY CONTACTS (OBSIDIAN BAND)
+       ========================================================= -->
+  <section id="sec-contacts" class="hr-dark-showcase" style="padding:72px 0;">
+    <div class="hr-container">
+      <div class="app-band-head">
+        <div>
+          <h2>Emergency <span class="text-emerald">Contacts</span></h2>
+          <p class="hr-dark-sub" style="margin-bottom:0;">Add trusted people who automatically receive WhatsApp &amp; SMS alerts on SOS or &gt;100m path change.</p>
+        </div>
+        <button type="button" id="btn-add-contact" class="hr-btn-emerald">+ Add Contact</button>
+      </div>
+
+      <form id="form-contact" class="hr-float-box contact-edit-form hidden">
+        <input type="hidden" id="contact-edit-id" />
+        <div class="form-row-inline">
+          <input type="text" id="contact-name" required placeholder="Contact Name (e.g. Mom)" />
+          <input type="tel" id="contact-phone" required placeholder="+91 98765 43210" />
+          <select id="contact-priority">
+            <option value="Primary">Primary</option>
+            <option value="Secondary">Secondary</option>
+          </select>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px;">
+          <label class="remember-check">
+            <input type="checkbox" id="contact-wa-path" checked />
+            <span>Auto WhatsApp Alert on Path Change</span>
+          </label>
+          <div style="display:flex;gap:8px;">
+            <button type="button" id="btn-cancel-contact" class="btn-dark-sm">Cancel</button>
+            <button type="submit" class="hr-btn-emerald">Save Contact</button>
+          </div>
+        </div>
+      </form>
+
+      <div id="contacts-list" class="contacts-stack"></div>
+
+      <div class="contacts-shield-banner dark-variant">
+        <div class="banner-check-row">
+          <span class="check-circle">✓</span>
+          <span>Added contacts with Auto WhatsApp enabled receive instant alerts on SOS and &gt;100m route deviation.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       SECTION 6: JOURNEY HISTORY & SETTINGS (WHITE SECTION)
+       ========================================================= -->
+  <section id="sec-history" class="hr-white-section" style="padding:72px 0;">
+    <div class="hr-container">
+      <div class="hr-section-head" style="text-align:left;margin:0 0 28px;">
+        <h2 style="font-size:2rem;">Journey <span class="text-emerald">History</span></h2>
+        <p>Your recent monitored trips and deviation statuses.</p>
+      </div>
+      <div id="history-list" class="contacts-stack" style="margin-bottom:56px;"></div>
+
+      <div id="sec-settings" style="padding-top:32px;border-top:1px solid var(--border-light);">
+        <div class="hr-section-head" style="text-align:left;margin:0 0 28px;">
+          <h2 style="font-size:2rem;">Safety <span class="text-emerald">Settings</span></h2>
+          <p>Adjust your deviation threshold, WhatsApp automation, Google Maps key, and simulation controls.</p>
+        </div>
+
+        <div class="settings-grid">
+          <form id="form-settings" class="hr-float-box settings-card">
+            <h3>Route Deviation &amp; Alerts</h3>
+            <div class="setting-row">
+              <label for="set-threshold">Deviation Threshold: <strong id="set-threshold-val" class="text-emerald">100m</strong></label>
+              <input type="range" id="set-threshold" min="50" max="300" step="10" value="100" />
+            </div>
+            <div class="setting-row">
+              <label for="set-persistent">Path Change Alert Trigger</label>
+              <select id="set-persistent" class="dark-select">
+                <option value="1">Immediate (1 off-route reading)</option>
+                <option value="2">Fast (2 readings)</option>
+                <option value="3" selected>Standard (3 readings)</option>
+              </select>
+            </div>
+            <label class="remember-check"><input type="checkbox" id="set-auto-wa-path" checked /><span>Auto WhatsApp Alert on Path Change</span></label>
+            <label class="remember-check"><input type="checkbox" id="set-sms" checked /><span>Automated SMS Alerts</span></label>
+            <label class="remember-check"><input type="checkbox" id="set-wa" checked /><span>Automated WhatsApp Alerts</span></label>
+            <button type="submit" class="hr-btn-emerald" style="margin-top:8px;">Save Settings</button>
+          </form>
+
+          <form id="form-gmaps-key" class="hr-float-box settings-card">
+            <div class="page-head-row">
+              <h3>Google Maps API</h3>
+              <span id="gmaps-api-badge" class="priority-pill secondary">Not Configured</span>
+            </div>
+            <p class="hr-dark-sub" style="margin-bottom:6px;">Paste your Google Maps JS API key (Maps JS, Places, Directions, Geocoding).</p>
+            <div class="dark-input-wrap">
+              <input type="text" id="input-gmaps-key" placeholder="AIzaSy..." required />
+            </div>
+            <button type="submit" class="hr-btn-emerald" style="margin-top:6px;">Save &amp; Enable Google Maps</button>
+          </form>
+
+          <form id="form-whatsapp-api" class="hr-float-box settings-card">
+            <div class="page-head-row">
+              <h3>WhatsApp API</h3>
+              <span id="whatsapp-api-badge" class="priority-pill secondary">Demo Mode</span>
+            </div>
+            <div class="setting-row">
+              <label for="wa-provider-select">Provider</label>
+              <select id="wa-provider-select" class="dark-select">
+                <option value="cloud">Meta WhatsApp Cloud API</option>
+                <option value="twilio">Twilio WhatsApp API</option>
+              </select>
+            </div>
+            <div id="wa-cloud-fields" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="dark-input-wrap"><input type="text" id="wa-cloud-token" placeholder="WhatsApp Cloud Access Token" /></div>
+              <div class="dark-input-wrap"><input type="text" id="wa-cloud-phone-id" placeholder="Phone Number ID" /></div>
+            </div>
+            <div id="wa-twilio-fields" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="dark-input-wrap"><input type="text" id="wa-twilio-sid" placeholder="Twilio Account SID" /></div>
+              <div class="dark-input-wrap"><input type="password" id="wa-twilio-token" placeholder="Twilio Auth Token" /></div>
+              <div class="dark-input-wrap"><input type="text" id="wa-twilio-from" placeholder="whatsapp:+14155238886" /></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+              <button type="submit" class="hr-btn-emerald">Save WhatsApp API</button>
+              <button type="button" id="btn-test-whatsapp-api" class="btn-dark-sm">Send Test Alert</button>
+            </div>
+          </form>
+
+          <div class="hr-float-box settings-card">
+            <h3>Demo 100m Deviation Test</h3>
+            <p class="hr-dark-sub" style="margin-bottom:10px;">Test GPS steps and &gt;100m deviation alerts during an active journey.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="btn-sim-step" class="btn-dark-sm">Step On-Route</button>
+              <button type="button" id="btn-sim-deviate" class="btn-dark-sm">Simulate &gt;100m Deviation</button>
+              <button type="button" id="btn-sim-return" class="btn-dark-sm">Return to Route</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       FOOTER
+       ========================================================= -->
+  <footer class="hr-footer">
+    <div class="hr-container hr-footer-inner">
+      <div class="hr-brand">
+        <span class="hr-brand-text">SHEGUARD</span>
+        <span class="hr-brand-cube" aria-hidden="true"></span>
+      </div>
+      <p>Your Journey. Your Safety. Your Control.</p>
+      <div class="hr-footer-links">
+        <a href="#top">Home</a>
+        <a href="#sec-start-journey">Start Journey</a>
+        <a href="#sec-live-tracking">Live Tracking</a>
+        <a href="#sec-contacts">Contacts</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       MODALS: LOGIN/SIGNUP, DEVIATION CONFIRM, NOTIFICATIONS, SOS
+       ========================================================= -->
+  <div id="modal-auth" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="auth-card" style="width:100%;max-width:420px;position:relative;">
+      <button type="button" id="btn-close-auth-modal" class="btn-dark-sm" style="position:absolute;right:16px;top:16px;">✕</button>
+      <div class="auth-tabs" id="auth-tabs-bar">
+        <button type="button" class="auth-tab active" data-auth-mode="login">Login</button>
+        <button type="button" class="auth-tab" data-auth-mode="signup">Sign Up</button>
+      </div>
+
+      <form id="form-login" class="auth-form">
+        <div class="dark-input-wrap">
+          <input type="text" id="login-identifier" required placeholder="Mobile Number or Email" autocomplete="username" />
+        </div>
+        <div class="dark-input-wrap">
+          <input type="password" id="login-password" required placeholder="Password" autocomplete="current-password" />
+          <button type="button" class="pw-eye-btn" data-target="login-password">Show</button>
+        </div>
+        <div class="auth-meta-row">
+          <label class="remember-check"><input type="checkbox" id="login-remember" checked /><span>Remember Me</span></label>
+          <button type="button" id="btn-goto-forgot" class="link-emerald">Forgot Password?</button>
+        </div>
+        <div id="login-error" class="form-error hidden"></div>
+        <button type="submit" class="hr-btn-emerald full">Login →</button>
+        <div class="auth-or"><span>or</span></div>
+        <button type="button" id="btn-google-login" class="btn-dark-social">Continue with Google (Demo User)</button>
+        <button type="button" id="btn-otp-login-start" class="btn-dark-social">Continue with OTP</button>
+      </form>
+
+      <form id="form-signup" class="auth-form hidden">
+        <div class="dark-input-wrap"><input type="text" id="signup-name" required placeholder="Full Name" /></div>
+        <div class="dark-input-wrap"><input type="tel" id="signup-phone" required placeholder="Mobile Number" /></div>
+        <div class="dark-input-wrap"><input type="password" id="signup-password" required minlength="6" placeholder="Password (min 6 chars)" /></div>
+        <div id="signup-error" class="form-error hidden"></div>
+        <button type="submit" class="hr-btn-emerald full">Sign Up →</button>
+      </form>
+
+      <form id="form-otp" class="auth-form hidden">
+        <p class="otp-caption">Enter the 6-digit OTP sent to <strong id="otp-target-label">+91 9876543210</strong></p>
+        <div id="demo-otp-banner" class="demo-otp-banner hidden"></div>
+        <div class="dark-input-wrap"><input type="text" id="otp-code-input" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit OTP" required /></div>
+        <div id="otp-error" class="form-error hidden"></div>
+        <button type="submit" class="hr-btn-emerald full">Verify &amp; Continue →</button>
+        <div class="auth-meta-row">
+          <button type="button" id="btn-resend-otp" class="link-emerald">Resend OTP</button>
+          <button type="button" id="btn-otp-back" class="link-emerald">Back to Login</button>
+        </div>
+      </form>
+
+      <form id="form-forgot" class="auth-form hidden">
+        <p class="otp-caption">Reset your password with a 6-digit OTP.</p>
+        <div class="dark-input-wrap"><input type="text" id="forgot-identifier" required placeholder="Mobile Number or Email" /></div>
+        <div id="forgot-step-2" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+          <div id="forgot-demo-otp" class="demo-otp-banner hidden"></div>
+          <div class="dark-input-wrap"><input type="text" id="forgot-otp-code" maxlength="6" placeholder="6-digit OTP" /></div>
+          <div class="dark-input-wrap"><input type="password" id="forgot-new-password" minlength="6" placeholder="New Password" /></div>
+        </div>
+        <div id="forgot-error" class="form-error hidden"></div>
+        <button type="submit" id="btn-forgot-submit" class="hr-btn-emerald full">Send OTP →</button>
+        <button type="button" id="btn-forgot-back" class="btn-dark-social">Back to Login</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-deviation" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card dark-modal">
+      <span class="modal-tag warning">Route Deviation Detected (&gt;100m)</span>
+      <h3>Are you safe?</h3>
+      <p id="dev-modal-desc" class="dash-subtitle">Your GPS position is off the planned route. Confirm if this detour is intentional.</p>
+      <div class="modal-countdown">Auto-alerting contacts in <strong id="dev-countdown-sec">30s</strong></div>
+      <div class="modal-btn-col">
+        <button type="button" id="btn-dev-safe" class="btn-green-full">Yes, I'm Safe</button>
+        <button type="button" id="btn-dev-alert" class="btn-red-full">Send Emergency Alert Now</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-notifications" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card dark-modal">
+      <div class="page-head-row" style="margin-bottom:12px;">
+        <h3>Notifications</h3>
+        <button type="button" id="btn-close-notif" class="btn-dark-sm">Close</button>
+      </div>
+      <div id="notif-modal-list" class="contacts-stack"></div>
+    </div>
+  </div>
+
+  <div id="modal-sos-result" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card dark-modal">
+      <span class="modal-tag danger">EMERGENCY SOS SENT</span>
+      <h3>Trusted Contacts Notified</h3>
+      <p id="sos-modal-summary" class="dash-subtitle" style="margin:6px 0 12px;"></p>
+      <div id="sos-modal-deliveries" class="contacts-stack" style="margin-bottom:14px;"></div>
+      <button type="button" id="btn-close-sos-modal" class="hr-btn-emerald full">Close</button>
+    </div>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "sheguard",
+  "version": "1.0.0",
+  "description": "SHEGUARD — Your Journey. Your Safety. Women safety web application with route monitoring, deviation detection, and SOS alerts.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node test/routeMonitor.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "twilio": "^5.3.5"
+  }
+}
