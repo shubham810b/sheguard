@@ -527,16 +527,44 @@ function showSosResult(alert) {
   $('modal-sos-result').classList.remove('hidden');
 }
 
+function switchView(viewId) {
+  const validViews = ['home', 'journey', 'live', 'contacts', 'history', 'settings'];
+  const target = validViews.includes(viewId) ? viewId : 'home';
+
+  document.querySelectorAll('.app-view').forEach((sec) => {
+    sec.classList.toggle('active', sec.dataset.view === target);
+  });
+
+  document.querySelectorAll('[data-go-view]').forEach((el) => {
+    if (el.classList.contains('nav-link')) {
+      el.classList.toggle('active', el.dataset.goView === target);
+    }
+  });
+
+  $('mobile-drawer')?.classList.add('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  if (target === 'journey') {
+    setTimeout(() => {
+      previewPlannerRoute();
+      $('planner-map-canvas')?._lmap?.invalidateSize();
+    }, 60);
+  } else if (target === 'live') {
+    setTimeout(() => {
+      renderLiveTracking();
+      $('live-map-canvas')?._lmap?.invalidateSize();
+    }, 60);
+  }
+}
+
 function bindEvents() {
-  // Nav highlighting & mobile drawer
-  document.querySelectorAll('.nav-link[data-sec]').forEach((link) => {
-    link.addEventListener('click', () => {
-      document.querySelectorAll('.nav-link[data-sec]').forEach((l) => {
-        l.classList.toggle('active', l.dataset.sec === link.dataset.sec);
-      });
-      $('mobile-drawer')?.classList.add('hidden');
+  // App View Switching across topbar, sidebar rail, bottom tab bar, home shortcuts, & footer
+  document.querySelectorAll('[data-go-view]').forEach((trigger) => {
+    trigger.addEventListener('click', () => {
+      switchView(trigger.dataset.goView);
     });
   });
+
   $('btn-mobile-menu')?.addEventListener('click', () => {
     $('mobile-drawer')?.classList.toggle('hidden');
   });
@@ -759,8 +787,8 @@ function bindEvents() {
       startGpsWatch();
       renderDashboard();
       renderLiveTracking();
-      showToast('Journey started! Live 100m tracking active below.', 'success');
-      $('sec-live-tracking').scrollIntoView({ behavior: 'smooth' });
+      showToast('Journey started! Live 100m tracking active.', 'success');
+      switchView('live');
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -780,7 +808,7 @@ function bindEvents() {
 
   async function simulateDeviationPing() {
     if (!state.activeJourney?.routePath?.length) {
-      return showToast('Start a journey first in "Start Journey" above.', 'info');
+      return showToast('Start a journey first in the Journey screen.', 'info');
     }
     const pt = state.activeJourney.lastLocation || state.activeJourney.routePath[0];
     // ~150m north offset (> 100m threshold)
@@ -790,7 +818,7 @@ function bindEvents() {
   $('btn-live-sim-deviate').addEventListener('click', simulateDeviationPing);
   $('btn-sim-deviate').addEventListener('click', async () => {
     await simulateDeviationPing();
-    $('sec-live-tracking').scrollIntoView({ behavior: 'smooth' });
+    switchView('live');
   });
 
   $('btn-sim-step').addEventListener('click', async () => {
@@ -798,14 +826,14 @@ function bindEvents() {
     state.simStep = Math.min(state.activeJourney.routePath.length - 1, state.simStep + 2);
     const pt = state.activeJourney.routePath[state.simStep];
     await pushLocationUpdate(pt.lat, pt.lng, 10);
-    $('sec-live-tracking').scrollIntoView({ behavior: 'smooth' });
+    switchView('live');
   });
 
   $('btn-sim-return').addEventListener('click', async () => {
     if (!state.activeJourney?.routePath?.length) return showToast('Start a journey first.', 'info');
     const pt = state.activeJourney.routePath[state.simStep] || state.activeJourney.routePath[0];
     await pushLocationUpdate(pt.lat, pt.lng, 10);
-    $('sec-live-tracking').scrollIntoView({ behavior: 'smooth' });
+    switchView('live');
   });
 
   // SOS Buttons
@@ -958,6 +986,7 @@ async function bootstrap() {
   }
 
   bindEvents();
+  switchView('home');
   try {
     state.config = await apiRequest('/api/config');
     await initMapsService(state.config.googleMaps);
