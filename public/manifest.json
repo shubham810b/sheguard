@@ -1,18 +1,31 @@
 {
-  "name": "SHEGUARD — Smart Women Safety Platform",
+  "name": "SHEGUARD — Smart Women Safety App",
   "short_name": "SHEGUARD",
   "description": "Your Journey. Your Safety. Your Control. Live GPS tracking, 100m route deviation alerts, and instant WhatsApp & SMS SOS.",
-  "start_url": "./",
+  "start_url": "./?mode=app",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#07090D",
   "theme_color": "#07090D",
   "orientation": "portrait-primary",
   "icons": [
     {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
       "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ],
   "shortcuts": [
@@ -20,13 +33,13 @@
       "name": "Emergency SOS",
       "short_name": "SOS",
       "description": "Open SHEGUARD Emergency SOS",
-      "url": "./#sec-dashboard"
+      "url": "./?mode=app#sec-dashboard"
     },
     {
       "name": "Start Protected Journey",
       "short_name": "Start Trip",
       "description": "Plan a route and start live tracking",
-      "url": "./#sec-start-journey"
+      "url": "./?mode=app#sec-start-journey"
     }
   ]
 }

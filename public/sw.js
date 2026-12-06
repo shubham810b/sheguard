@@ -1,5 +1,16 @@
-const CACHE_NAME = 'sheguard-shell-v1';
-const APP_SHELL = ['/', '/index.html', '/styles.css', '/manifest.json', '/icon.svg'];
+const CACHE_NAME = 'sheguard-shell-v3';
+const APP_SHELL = [
+  './',
+  './index.html',
+  './styles.css',
+  './js/app.js',
+  './js/apiClient.js',
+  './js/mapsService.js',
+  './manifest.json',
+  './icon.svg',
+  './icon-192.png',
+  './icon-512.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -19,7 +30,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  if (url.pathname.startsWith('/api/') || event.request.method !== 'GET') {
+  if (url.pathname.includes('/api/') || event.request.method !== 'GET') {
     return;
   }
   event.respondWith(

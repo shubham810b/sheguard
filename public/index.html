@@ -2,11 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#07090D" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>SHEGUARD — Your Journey. Your Safety. Your Control.</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -64,9 +68,9 @@
   </header>
 
   <!-- =========================================================
-       SECTION 1: HOME HERO (ALWAYS STARTS HERE)
+       SECTION 1: HOME HERO (WEBSITE 1ST SCREEN)
        ========================================================= -->
-  <section id="top" class="hr-hero">
+  <section id="top" class="hr-hero website-only">
     <div class="hr-hero-glow" aria-hidden="true"></div>
     <div class="hr-container hr-hero-inner">
       <h1 class="hr-hero-title">
@@ -198,7 +202,7 @@
        ========================================================= -->
   <section id="sec-app-workspace" class="hr-dark-showcase" style="padding:56px 0 68px;">
     <div class="hr-container">
-      <div class="hr-section-head dark-head" style="margin-bottom:26px;">
+      <div class="hr-section-head dark-head website-only" style="margin-bottom:26px;">
         <h2>Live <span class="text-emerald">SHEGUARD App</span></h2>
         <p style="color:#9CA3AF;">Switch tabs below to plan routes, monitor live 100m deviation radar, manage contacts, and configure safety rules directly in app mode.</p>
       </div>
@@ -212,7 +216,6 @@
             <span class="emerald-pill">100m Radar Armed</span>
           </div>
           <div class="app-window-controls">
-            <button type="button" class="btn-dark-sm btn-install-app">Install App</button>
             <button type="button" id="btn-toggle-app-fullscreen" class="btn-dark-sm">⛶ Full App</button>
           </div>
         </div>
@@ -431,9 +434,9 @@
   </section>
 
   <!-- =========================================================
-       EXPANDED FOOTER
+       EXPANDED FOOTER (WEBSITE ONLY)
        ========================================================= -->
-  <footer class="hr-footer">
+  <footer class="hr-footer website-only">
     <div class="hr-container">
       <div class="hr-footer-grid">
         <div class="hr-footer-brand-col">
@@ -597,6 +600,29 @@
       </div>
     </div>
   </div>
+
+  <nav id="standalone-bottom-nav" class="standalone-bottom-nav" aria-label="App Navigation">
+    <button type="button" class="standalone-tab-btn active" data-standalone-target="sec-dashboard">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Home</span>
+    </button>
+    <button type="button" class="standalone-tab-btn" data-standalone-target="sec-start-journey">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+      <span>Journey</span>
+    </button>
+    <button type="button" class="standalone-tab-btn" data-standalone-target="sec-live-tracking">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+      <span>Live</span>
+    </button>
+    <button type="button" class="standalone-tab-btn" data-standalone-target="sec-contacts">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+      <span>Contacts</span>
+    </button>
+    <button type="button" class="standalone-tab-btn" data-standalone-target="sec-settings">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.4 1.09H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Settings</span>
+    </button>
+  </nav>
 
   <script type="module" src="./js/app.js"></script>
 </body>

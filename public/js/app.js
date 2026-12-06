@@ -535,8 +535,69 @@ const APP_TABS = new Set([
   'sec-settings',
 ]);
 
+function isStandaloneApp() {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: fullscreen)').matches ||
+    window.matchMedia('(display-mode: minimal-ui)').matches ||
+    window.navigator.standalone === true ||
+    new URLSearchParams(window.location.search).get('mode') === 'app'
+  );
+}
+
+function setStandaloneScreen(screenId) {
+  if (!document.body.classList.contains('is-standalone-app')) return;
+  const isHome = screenId === 'top' || screenId === 'sec-dashboard';
+  $('sec-dashboard')?.classList.toggle('standalone-screen-active', isHome);
+  $('sec-app-workspace')?.classList.toggle('standalone-screen-active', !isHome);
+
+  const activeNavKey = isHome ? 'sec-dashboard' : screenId;
+  document.querySelectorAll('.standalone-tab-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.standaloneTarget === activeNavKey);
+  });
+  window.scrollTo({ top: 0, behavior: 'auto' });
+}
+
+function applyPwaInstallState() {
+  const standalone = isStandaloneApp();
+  if (standalone) {
+    document.body.classList.add('is-standalone-app', 'pwa-installed');
+    try {
+      localStorage.setItem('sheguard_pwa_installed', '1');
+    } catch {
+      // Ignore storage failures
+    }
+    setStandaloneScreen('sec-dashboard');
+    return;
+  }
+
+  try {
+    if (localStorage.getItem('sheguard_pwa_installed') === '1') {
+      document.body.classList.add('pwa-installed');
+    }
+  } catch {
+    // Ignore storage failures
+  }
+
+  if (typeof navigator.getInstalledRelatedApps === 'function') {
+    navigator
+      .getInstalledRelatedApps()
+      .then((apps) => {
+        if (Array.isArray(apps) && apps.length > 0) {
+          document.body.classList.add('pwa-installed');
+          try {
+            localStorage.setItem('sheguard_pwa_installed', '1');
+          } catch {}
+        }
+      })
+      .catch(() => {});
+  }
+}
+
 function switchAppTab(tabId, scrollToWorkspace = false) {
   if (!APP_TABS.has(tabId)) return;
+  setStandaloneScreen(tabId);
+
   document.querySelectorAll('.app-tab-panel').forEach((panel) => {
     panel.classList.toggle('active', panel.id === tabId);
   });
@@ -547,7 +608,7 @@ function switchAppTab(tabId, scrollToWorkspace = false) {
     l.classList.toggle('active', l.dataset.sec === tabId);
   });
 
-  if (scrollToWorkspace) {
+  if (scrollToWorkspace && !document.body.classList.contains('is-standalone-app')) {
     $('sec-app-workspace')?.scrollIntoView({ behavior: 'smooth' });
   }
 
@@ -565,18 +626,37 @@ function switchAppTab(tabId, scrollToWorkspace = false) {
 }
 
 function bindEvents() {
+  // Standalone bottom tab navigation
+  document.querySelectorAll('.standalone-tab-btn[data-standalone-target]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.standaloneTarget;
+      if (target === 'sec-dashboard') {
+        setStandaloneScreen('sec-dashboard');
+      } else {
+        switchAppTab(target, false);
+      }
+    });
+  });
+
   // App Tab switcher inside embedded App Frame
   document.querySelectorAll('.app-tab-btn[data-app-tab]').forEach((btn) => {
     btn.addEventListener('click', () => switchAppTab(btn.dataset.appTab, false));
   });
 
-  // Intercept any anchor link targeting an embedded app tab (Header, Hero, Bento, Footer)
-  document.querySelectorAll('a[href^="#sec-"]').forEach((anchor) => {
+  // Intercept any anchor link targeting Home/Dashboard or an App Tab
+  document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
     anchor.addEventListener('click', (e) => {
       const targetId = anchor.getAttribute('href').slice(1);
+      if (document.body.classList.contains('is-standalone-app') && (targetId === 'top' || targetId === 'sec-dashboard')) {
+        e.preventDefault();
+        setStandaloneScreen('sec-dashboard');
+        $('mobile-drawer')?.classList.add('hidden');
+        return;
+      }
       if (APP_TABS.has(targetId)) {
         e.preventDefault();
         switchAppTab(targetId, true);
+        $('mobile-drawer')?.classList.add('hidden');
       }
     });
   });
@@ -953,8 +1033,8 @@ function bindEvents() {
 
   // App Installation (PWA)
   async function promptInstallApp() {
-    if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
-      showToast('SHEGUARD app is already installed on this device.', 'success');
+    if (isStandaloneApp()) {
+      document.body.classList.add('pwa-installed', 'is-standalone-app');
       return;
     }
     if (state.deferredInstallPrompt) {
@@ -963,6 +1043,10 @@ function bindEvents() {
       promptEvent.prompt();
       const choice = await promptEvent.userChoice.catch(() => ({ outcome: 'dismissed' }));
       if (choice.outcome === 'accepted') {
+        document.body.classList.add('pwa-installed');
+        try {
+          localStorage.setItem('sheguard_pwa_installed', '1');
+        } catch {}
         $('modal-install-app')?.classList.add('hidden');
         showToast('Installing SHEGUARD app...', 'success');
         return;
@@ -980,11 +1064,20 @@ function bindEvents() {
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     state.deferredInstallPrompt = e;
-    document.querySelectorAll('.btn-install-app').forEach((btn) => btn.classList.remove('hidden'));
+    if (!isStandaloneApp()) {
+      document.body.classList.remove('pwa-installed');
+      try {
+        localStorage.removeItem('sheguard_pwa_installed');
+      } catch {}
+    }
   });
 
   window.addEventListener('appinstalled', () => {
     state.deferredInstallPrompt = null;
+    document.body.classList.add('pwa-installed');
+    try {
+      localStorage.setItem('sheguard_pwa_installed', '1');
+    } catch {}
     $('modal-install-app')?.classList.add('hidden');
     showToast('SHEGUARD installed successfully!', 'success');
   });
@@ -1021,6 +1114,7 @@ async function bootstrap() {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
+  applyPwaInstallState();
   bindEvents();
   try {
     state.config = await apiRequest('/api/config');

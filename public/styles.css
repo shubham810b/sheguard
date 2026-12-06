@@ -22,11 +22,25 @@ html, body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  touch-action: manipulation;
   font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
   background: var(--obsidian);
   color: var(--white);
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Hide install buttons completely once app is installed or running standalone */
+body.pwa-installed .btn-install-app,
+body.is-standalone-app .btn-install-app {
+  display: none !important;
+}
+
+/* In standalone installed app mode, hide website-only marketing hero & footer */
+body.is-standalone-app .website-only {
+  display: none !important;
 }
 
 h1, h2, h3, p { margin: 0; }
@@ -944,21 +958,98 @@ section[id],
 .page-head-row { display: flex; align-items: center; justify-content: space-between; }
 .dash-subtitle { color: var(--text-muted); font-size: 0.88rem; }
 
-.toast-container { position: fixed; top: 76px; right: 18px; z-index: 1500; display: flex; flex-direction: column; gap: 8px; }
+.toast-container { position: fixed; top: 76px; right: 18px; z-index: 1500; display: flex; flex-direction: column; gap: 8px; max-width: calc(100vw - 36px); }
 .toast { background: var(--obsidian-card-2); border: 1px solid rgba(30, 200, 109, 0.45); color: #FFFFFF; padding: 11px 16px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; }
 .toast.error { border-color: rgba(244, 63, 94, 0.6); }
 
-/* Responsive */
+/* Standalone Installed App Mode */
+.standalone-bottom-nav {
+  display: none;
+}
+
+body.is-standalone-app {
+  padding-bottom: calc(74px + env(safe-area-inset-bottom));
+}
+
+body.is-standalone-app #sec-dashboard:not(.standalone-screen-active),
+body.is-standalone-app #sec-app-workspace:not(.standalone-screen-active) {
+  display: none !important;
+}
+
+body.is-standalone-app #sec-dashboard {
+  background: var(--obsidian);
+  color: #FFFFFF;
+  padding: 20px 0 28px;
+}
+
+body.is-standalone-app #sec-dashboard .hr-section-head h2 {
+  color: #FFFFFF;
+}
+
+body.is-standalone-app #sec-dashboard .hr-section-head p {
+  color: #9CA3AF;
+}
+
+body.is-standalone-app #sec-app-workspace {
+  padding: 12px 0 24px !important;
+}
+
+body.is-standalone-app .app-window-topbar {
+  display: none;
+}
+
+body.is-standalone-app .standalone-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1250;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: rgba(10, 14, 20, 0.96);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+}
+
+.standalone-tab-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  background: none;
+  border: none;
+  color: #94A3B8;
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 4px 2px;
+  cursor: pointer;
+}
+
+.standalone-tab-btn.active {
+  color: var(--emerald-bright);
+}
+
+/* Responsive & Mobile Optimization */
 @media (max-width: 960px) {
+  .hr-container { padding: 0 16px; }
   .hr-bento-grid, .hr-editorial-grid, .hr-showcase-grid, .auth-container,
   .status-cards-row, .quick-access-grid, .hr-bento-card, .route-inputs-stack,
   .hr-footer-grid {
     grid-template-columns: 1fr;
   }
   .hr-nav-links, .hr-app-nav { display: none; }
+  .hr-nav-inner { height: 58px; }
   .mobile-only { display: inline-grid; place-items: center; }
   .form-row-inline { grid-template-columns: 1fr; }
-  .live-footer-controls { flex-wrap: wrap; }
+  .live-footer-controls { flex-wrap: wrap; gap: 12px; }
+  .map-canvas.tall { height: clamp(250px, 40vh, 340px); }
+  .floating-eta-chip { right: 12px; top: 12px; padding: 6px 10px; }
+  .planner-bottom-pill { left: 10px; right: 10px; bottom: 10px; padding: 10px 12px; }
+  .route-field-body input { font-size: 16px; }
   .app-tabs-bar {
     display: flex;
     overflow-x: auto;
@@ -969,6 +1060,15 @@ section[id],
     flex: 0 0 auto;
     padding: 0 12px;
     font-size: 0.82rem;
+    min-height: 40px;
   }
   .app-tab-panel { padding: 16px; }
+}
+
+@media (max-width: 560px) {
+  .hr-nav-actions .btn-install-app {
+    display: none;
+  }
+  .hr-hero { padding: 60px 0 68px; }
+  .hr-white-section { padding: 52px 0; }
 }
