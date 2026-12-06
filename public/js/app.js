@@ -527,29 +527,36 @@ function showSosResult(alert) {
   $('modal-sos-result').classList.remove('hidden');
 }
 
-function switchView(viewId) {
-  const validViews = ['home', 'journey', 'live', 'contacts', 'history', 'settings'];
-  const target = validViews.includes(viewId) ? viewId : 'home';
+const APP_TABS = new Set([
+  'sec-start-journey',
+  'sec-live-tracking',
+  'sec-contacts',
+  'sec-history',
+  'sec-settings',
+]);
 
-  document.querySelectorAll('.app-view').forEach((sec) => {
-    sec.classList.toggle('active', sec.dataset.view === target);
+function switchAppTab(tabId, scrollToWorkspace = false) {
+  if (!APP_TABS.has(tabId)) return;
+  document.querySelectorAll('.app-tab-panel').forEach((panel) => {
+    panel.classList.toggle('active', panel.id === tabId);
+  });
+  document.querySelectorAll('.app-tab-btn[data-app-tab]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.appTab === tabId);
+  });
+  document.querySelectorAll('.nav-link[data-sec]').forEach((l) => {
+    l.classList.toggle('active', l.dataset.sec === tabId);
   });
 
-  document.querySelectorAll('[data-go-view]').forEach((el) => {
-    if (el.classList.contains('nav-link')) {
-      el.classList.toggle('active', el.dataset.goView === target);
-    }
-  });
+  if (scrollToWorkspace) {
+    $('sec-app-workspace')?.scrollIntoView({ behavior: 'smooth' });
+  }
 
-  $('mobile-drawer')?.classList.add('hidden');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-
-  if (target === 'journey') {
+  if (tabId === 'sec-start-journey') {
     setTimeout(() => {
       previewPlannerRoute();
       $('planner-map-canvas')?._lmap?.invalidateSize();
     }, 60);
-  } else if (target === 'live') {
+  } else if (tabId === 'sec-live-tracking') {
     setTimeout(() => {
       renderLiveTracking();
       $('live-map-canvas')?._lmap?.invalidateSize();
@@ -558,13 +565,42 @@ function switchView(viewId) {
 }
 
 function bindEvents() {
-  // App View Switching across topbar, sidebar rail, bottom tab bar, home shortcuts, & footer
-  document.querySelectorAll('[data-go-view]').forEach((trigger) => {
-    trigger.addEventListener('click', () => {
-      switchView(trigger.dataset.goView);
+  // App Tab switcher inside embedded App Frame
+  document.querySelectorAll('.app-tab-btn[data-app-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => switchAppTab(btn.dataset.appTab, false));
+  });
+
+  // Intercept any anchor link targeting an embedded app tab (Header, Hero, Bento, Footer)
+  document.querySelectorAll('a[href^="#sec-"]').forEach((anchor) => {
+    anchor.addEventListener('click', (e) => {
+      const targetId = anchor.getAttribute('href').slice(1);
+      if (APP_TABS.has(targetId)) {
+        e.preventDefault();
+        switchAppTab(targetId, true);
+      }
     });
   });
 
+  $('btn-toggle-app-fullscreen')?.addEventListener('click', () => {
+    const frame = $('app-window-frame');
+    if (!frame) return;
+    const isFull = frame.classList.toggle('fullscreen-app');
+    $('btn-toggle-app-fullscreen').textContent = isFull ? '✕ Exit Full App' : '⛶ Full App';
+    setTimeout(() => {
+      $('planner-map-canvas')?._lmap?.invalidateSize();
+      $('live-map-canvas')?._lmap?.invalidateSize();
+    }, 80);
+  });
+
+  // Nav highlighting & mobile drawer
+  document.querySelectorAll('.nav-link[data-sec]').forEach((link) => {
+    link.addEventListener('click', () => {
+      document.querySelectorAll('.nav-link[data-sec]').forEach((l) => {
+        l.classList.toggle('active', l.dataset.sec === link.dataset.sec);
+      });
+      $('mobile-drawer')?.classList.add('hidden');
+    });
+  });
   $('btn-mobile-menu')?.addEventListener('click', () => {
     $('mobile-drawer')?.classList.toggle('hidden');
   });
@@ -788,7 +824,7 @@ function bindEvents() {
       renderDashboard();
       renderLiveTracking();
       showToast('Journey started! Live 100m tracking active.', 'success');
-      switchView('live');
+      switchAppTab('sec-live-tracking', false);
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -808,7 +844,7 @@ function bindEvents() {
 
   async function simulateDeviationPing() {
     if (!state.activeJourney?.routePath?.length) {
-      return showToast('Start a journey first in the Journey screen.', 'info');
+      return showToast('Start a journey first in Plan Journey.', 'info');
     }
     const pt = state.activeJourney.lastLocation || state.activeJourney.routePath[0];
     // ~150m north offset (> 100m threshold)
@@ -818,7 +854,7 @@ function bindEvents() {
   $('btn-live-sim-deviate').addEventListener('click', simulateDeviationPing);
   $('btn-sim-deviate').addEventListener('click', async () => {
     await simulateDeviationPing();
-    switchView('live');
+    switchAppTab('sec-live-tracking', false);
   });
 
   $('btn-sim-step').addEventListener('click', async () => {
@@ -826,14 +862,14 @@ function bindEvents() {
     state.simStep = Math.min(state.activeJourney.routePath.length - 1, state.simStep + 2);
     const pt = state.activeJourney.routePath[state.simStep];
     await pushLocationUpdate(pt.lat, pt.lng, 10);
-    switchView('live');
+    switchAppTab('sec-live-tracking', false);
   });
 
   $('btn-sim-return').addEventListener('click', async () => {
     if (!state.activeJourney?.routePath?.length) return showToast('Start a journey first.', 'info');
     const pt = state.activeJourney.routePath[state.simStep] || state.activeJourney.routePath[0];
     await pushLocationUpdate(pt.lat, pt.lng, 10);
-    switchView('live');
+    switchAppTab('sec-live-tracking', false);
   });
 
   // SOS Buttons
@@ -986,7 +1022,6 @@ async function bootstrap() {
   }
 
   bindEvents();
-  switchView('home');
   try {
     state.config = await apiRequest('/api/config');
     await initMapsService(state.config.googleMaps);
