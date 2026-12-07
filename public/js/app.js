@@ -171,9 +171,6 @@ async function loadJourneys() {
 async function loadNotifications() {
   const res = await apiRequest('/api/notifications');
   state.notifications = res.notifications || [];
-  const unread = state.notifications.filter((n) => !n.read).length;
-  $('bell-count').textContent = String(unread);
-  $('bell-count').classList.toggle('hidden', unread === 0);
 }
 
 async function loadSettings() {
@@ -237,8 +234,10 @@ function renderLiveTracking() {
   const j = state.activeJourney;
   const waLink = $('live-whatsapp-open-link');
   const iconEl = $('live-normal-icon');
+  const dotEl = $('live-dot-indicator');
 
   if (!j || j.status === 'completed') {
+    dotEl?.classList.remove('live-pulse');
     $('live-status-label').textContent = 'Not Started';
     $('live-eta-chip').textContent = '--';
     $('live-distance').textContent = '--';
@@ -268,6 +267,7 @@ function renderLiveTracking() {
     alert_sent: 'Emergency Alert Sent',
   };
   $('live-status-label').textContent = labelMap[j.status] || 'On Track';
+  dotEl?.classList.add('live-pulse');
   $('live-eta-chip').textContent = j.etaText || '12 min';
   $('live-duration').textContent = formatDuration(j.startedAt);
   $('live-distance').textContent = j.distanceText || '6.2 km';
@@ -324,6 +324,9 @@ function renderLiveTracking() {
 }
 
 function renderContacts() {
+  if ($('tab-badge-contacts')) {
+    $('tab-badge-contacts').textContent = String(state.contacts.length);
+  }
   const list = $('contacts-list');
   if (!state.contacts.length) {
     list.innerHTML = '<div class="glass-card contact-row-card"><span class="dash-subtitle">No emergency contacts added yet. Click + Add Contact.</span></div>';
@@ -351,6 +354,9 @@ function renderContacts() {
 }
 
 function renderHistory() {
+  if ($('tab-badge-history')) {
+    $('tab-badge-history').textContent = String(state.journeys.length);
+  }
   const list = $('history-list');
   if (!state.journeys.length) {
     list.innerHTML = '<div class="glass-card contact-row-card"><span class="dash-subtitle">No journeys recorded yet.</span></div>';
@@ -848,25 +854,48 @@ function bindEvents() {
 
   $('card-current-location').addEventListener('click', () => detectBrowserGps(false));
 
-  // Bell / Notifications Modal
-  $('btn-bell').addEventListener('click', async () => {
-    await loadNotifications();
-    $('notif-modal-list').innerHTML = state.notifications.length
-      ? state.notifications
-          .slice(0, 6)
-          .map(
-            (n) => `
-            <div class="glass-card contact-row-card" style="padding:10px 14px;">
-              <div><strong>${escapeHtml(n.title)}</strong><span> · ${escapeHtml(n.message)}</span></div>
-            </div>`
-          )
-          .join('')
-      : '<p class="dash-subtitle">No notifications yet.</p>';
-    $('modal-notifications').classList.remove('hidden');
-    await apiRequest('/api/notifications/read', { method: 'POST', body: JSON.stringify({}) });
-    $('bell-count').classList.add('hidden');
+  // Overview quick-navigation cards
+  document.querySelectorAll('.app-card-tap[data-go-tab]').forEach((card) => {
+    card.addEventListener('click', () => switchAppTab(card.dataset.goTab, true));
   });
-  $('btn-close-notif').addEventListener('click', () => $('modal-notifications').classList.add('hidden'));
+
+  // Escape & backdrop dismiss for modals (except mandatory deviation confirm)
+  ['modal-auth', 'modal-sos-result', 'modal-install-app'].forEach((id) => {
+    $(id)?.addEventListener('click', (e) => {
+      if (e.target === $(id)) $(id).classList.add('hidden');
+    });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      ['modal-auth', 'modal-sos-result', 'modal-install-app'].forEach((id) => $(id)?.classList.add('hidden'));
+    }
+  });
+
+  // Route preset quick-fill chips
+  document.querySelectorAll('.preset-chip[data-preset]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const preset = DEMO_PRESETS[chip.dataset.preset];
+      if (!preset) return;
+      document.querySelectorAll('.preset-chip[data-preset]').forEach((c) => {
+        c.classList.toggle('active', c === chip);
+      });
+      $('planner-from').value = preset.origin.label;
+      $('planner-to').value = preset.destination.label;
+      state.planner.origin = preset.origin;
+      state.planner.destination = preset.destination;
+      previewPlannerRoute();
+    });
+  });
+
+  // Quick share live location on WhatsApp
+  $('btn-live-share-wa')?.addEventListener('click', () => {
+    const loc = state.activeJourney?.lastLocation || state.gps.lastCoords || state.planner.origin;
+    const lat = loc?.lat ?? 12.9784;
+    const lng = loc?.lng ?? 77.6408;
+    const mapUrl = `https://maps.google.com/?q=${lat},${lng}`;
+    const msg = `SHEGUARD Live Location Update: ${state.gps.lastAddress || 'Current GPS'} (${lat}, ${lng}) Track here: ${mapUrl}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+  });
 
   // Start Journey Planner
   $('btn-detect-gps').addEventListener('click', () => {

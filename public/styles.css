@@ -938,6 +938,68 @@ section[id],
   font-size: 1.45rem;
 }
 
+.tab-count-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #CBD5E1;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.app-tab-btn.active .tab-count-pill {
+  background: rgba(30, 200, 109, 0.24);
+  color: var(--emerald-bright);
+}
+
+.route-presets-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.preset-chip {
+  background: var(--obsidian-card);
+  border: 1px solid var(--border-dark);
+  color: #CBD5E1;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.preset-chip:hover,
+.preset-chip.active {
+  border-color: var(--emerald);
+  color: var(--emerald-bright);
+  background: rgba(30, 200, 109, 0.12);
+}
+
+.app-card-tap {
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.15s ease;
+}
+
+.app-card-tap:hover {
+  border-color: rgba(30, 200, 109, 0.5);
+  transform: translateY(-1px);
+}
+
+@keyframes pulseRadar {
+  0% { box-shadow: 0 0 0 0 rgba(30, 200, 109, 0.55); }
+  70% { box-shadow: 0 0 0 9px rgba(30, 200, 109, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(30, 200, 109, 0); }
+}
+
+.green-dot.live-pulse {
+  animation: pulseRadar 1.6s infinite;
+}
+
 .banner-check-row { display: flex; align-items: center; gap: 12px; font-size: 0.9rem; font-weight: 600; }
 
 .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }

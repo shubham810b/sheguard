@@ -41,10 +41,6 @@
 
       <div class="hr-nav-actions">
         <button type="button" class="hr-btn-outline btn-install-app" style="border-color:rgba(30,200,109,0.5);color:#2FE082;">Install App</button>
-        <button type="button" id="btn-bell" class="bell-btn" aria-label="Notifications">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm6-6v-5a6 6 0 1 0-12 0v5l-2 2v1h16v-1l-2-2z"/></svg>
-          <span id="bell-count" class="bell-badge">2</span>
-        </button>
         <button type="button" id="btn-mini-sos" class="hr-btn-coral">SOS</button>
         <button type="button" id="btn-open-auth" class="hr-btn-outline">Login</button>
         <div id="user-chip" class="user-chip hidden">
@@ -134,22 +130,22 @@
           </div>
         </div>
 
-        <div class="hr-float-box status-card">
+        <div class="hr-float-box status-card app-card-tap" data-go-tab="sec-live-tracking">
           <div class="status-icon emerald-soft">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="#1EC86D"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.06 13.54L7.4 12l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41-5.64 5.66z"/></svg>
           </div>
           <div>
-            <span class="card-label">Journey Status</span>
+            <span class="card-label">Journey Status (Tap Live)</span>
             <strong id="dash-journey-status" class="card-value emerald-text">Not Started</strong>
           </div>
         </div>
 
-        <div class="hr-float-box status-card">
+        <div class="hr-float-box status-card app-card-tap" data-go-tab="sec-settings">
           <div class="status-icon emerald-soft">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1EC86D" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
           </div>
           <div>
-            <span class="card-label">Deviation Radar</span>
+            <span class="card-label">Deviation Radar (Settings)</span>
             <strong id="dash-radar-val" class="card-value">100m · Auto WhatsApp</strong>
           </div>
         </div>
@@ -161,7 +157,7 @@
           <div class="hr-bento-copy">
             <span class="emerald-pill" style="display:inline-block;margin-bottom:10px;">Live Route Guard</span>
             <h3>Start Your Journey</h3>
-            <p>Plan your corridor on Google Maps, track live GPS, and notify loved ones automatically on &gt;100m path changes.</p>
+            <p>Plan your corridor on live maps, track real-time GPS, and notify loved ones automatically on &gt;100m path changes.</p>
             <a href="#sec-start-journey" class="hr-btn-emerald" style="display:inline-block;">Plan &amp; Start Journey →</a>
           </div>
           <div class="hr-bento-visual">
@@ -180,7 +176,7 @@
           <div class="hr-bento-copy">
             <span class="coral-pill" style="display:inline-block;margin-bottom:10px;">Instant Help</span>
             <h3>Emergency SOS</h3>
-            <p>Immediately sends your live GPS Google Maps pin via WhatsApp &amp; SMS to all your added emergency contacts.</p>
+            <p>Immediately sends your live GPS location pin via WhatsApp &amp; SMS to all your added emergency contacts.</p>
             <button type="button" id="btn-hero-sos" class="hr-btn-coral lg">Trigger Emergency SOS</button>
           </div>
           <div class="hr-bento-visual">
@@ -229,10 +225,10 @@
             <span>📡</span> Live Radar
           </button>
           <button type="button" class="app-tab-btn" data-app-tab="sec-contacts">
-            <span>👥</span> Contacts
+            <span>👥</span> Contacts <span id="tab-badge-contacts" class="tab-count-pill">0</span>
           </button>
           <button type="button" class="app-tab-btn" data-app-tab="sec-history">
-            <span>🕒</span> History
+            <span>🕒</span> History <span id="tab-badge-history" class="tab-count-pill">0</span>
           </button>
           <button type="button" class="app-tab-btn" data-app-tab="sec-settings">
             <span>⚙</span> Settings
@@ -247,6 +243,12 @@
               <p class="hr-dark-sub" style="margin-bottom:0;">Search start &amp; destination, preview the route, and start live 100m monitoring.</p>
             </div>
             <button type="button" id="btn-detect-gps" class="hr-btn-outline">Use Current GPS</button>
+          </div>
+
+          <div class="route-presets-row" aria-label="Quick Routes">
+            <button type="button" class="preset-chip active" data-preset="indiranagar-mgroad">Indiranagar → MG Road</button>
+            <button type="button" class="preset-chip" data-preset="koramangala-whitefield">Koramangala → Whitefield</button>
+            <button type="button" class="preset-chip" data-preset="andheri-bandra">Andheri → Bandra</button>
           </div>
 
           <div class="route-inputs-stack" style="margin-bottom:18px;">
@@ -320,6 +322,7 @@
                 <strong id="live-offroute">0m / 100m</strong>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" id="btn-live-share-wa" class="hr-btn-outline">Share Location</button>
                 <button type="button" id="btn-live-sim-deviate" class="hr-btn-outline">Test &gt;100m Deviation</button>
                 <button type="button" id="btn-stop-journey" class="hr-btn-coral lg">|| Stop Journey</button>
               </div>
@@ -556,16 +559,6 @@
         <button type="button" id="btn-dev-safe" class="btn-green-full">Yes, I'm Safe</button>
         <button type="button" id="btn-dev-alert" class="btn-red-full">Send Emergency Alert Now</button>
       </div>
-    </div>
-  </div>
-
-  <div id="modal-notifications" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card dark-modal">
-      <div class="page-head-row" style="margin-bottom:12px;">
-        <h3>Notifications</h3>
-        <button type="button" id="btn-close-notif" class="btn-dark-sm">Close</button>
-      </div>
-      <div id="notif-modal-list" class="contacts-stack"></div>
     </div>
   </div>
 
