@@ -464,8 +464,8 @@ export function renderRouteMap(containerEl, state) {
         [defaultCenter.lat, defaultCenter.lng],
         13
       );
-      window.L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap &copy; CARTO · Add Google Maps Key for Google Tiles',
+      window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
         maxZoom: 19,
       }).addTo(lmap);
       containerEl._lmap = lmap;

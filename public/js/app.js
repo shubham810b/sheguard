@@ -134,21 +134,35 @@ async function hydrateWebsiteFeatures(user = null) {
 }
 
 function detectBrowserGps(silent = false) {
-  if (!navigator.geolocation) return;
+  if (!navigator.geolocation) {
+    if (!silent) showToast('Geolocation not supported — using Indiranagar, Bengaluru.', 'info');
+    return;
+  }
+  const onSuccess = async (pos) => {
+    const lat = Number(pos.coords.latitude.toFixed(6));
+    const lng = Number(pos.coords.longitude.toFixed(6));
+    const addr = await reverseGeocode(lat, lng);
+    state.gps.lastCoords = { lat, lng, accuracy: Math.round(pos.coords.accuracy || 15) };
+    state.gps.lastAddress = addr;
+    $('dash-location-val').textContent = addr;
+    if ($('planner-from') && state.planner.origin?.label?.includes('Indiranagar')) {
+      $('planner-from').value = addr;
+    }
+    if (!silent) showToast('Current location updated.', 'success');
+  };
   navigator.geolocation.getCurrentPosition(
-    async (pos) => {
-      const lat = Number(pos.coords.latitude.toFixed(6));
-      const lng = Number(pos.coords.longitude.toFixed(6));
-      const addr = await reverseGeocode(lat, lng);
-      state.gps.lastCoords = { lat, lng, accuracy: Math.round(pos.coords.accuracy || 15) };
-      state.gps.lastAddress = addr;
-      $('dash-location-val').textContent = addr;
-      if (!silent) showToast('Current GPS location updated.', 'success');
-    },
+    onSuccess,
     () => {
-      if (!silent) showToast('Location permission denied — using Indiranagar, Bengaluru.', 'info');
+      // Fallback for laptops/desktops where high-accuracy GPS chip is absent
+      navigator.geolocation.getCurrentPosition(
+        onSuccess,
+        () => {
+          if (!silent) showToast('Location unavailable — using Indiranagar, Bengaluru.', 'info');
+        },
+        { enableHighAccuracy: false, maximumAge: 60000, timeout: 8000 }
+      );
     },
-    { enableHighAccuracy: true, timeout: 6000 }
+    { enableHighAccuracy: true, timeout: 5000 }
   );
 }
 
