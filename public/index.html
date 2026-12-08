@@ -27,8 +27,15 @@
   <header class="hr-nav">
     <div class="hr-container hr-nav-inner">
       <a href="#top" class="hr-brand">
+        <span class="hr-brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
+            <rect width="36" height="36" rx="9" fill="#0B1220" stroke="#2DD4BF" stroke-opacity="0.45"/>
+            <path d="M18 5.5L8.5 9.8V17.4C8.5 23.9 12.7 29.1 18 30.8C23.3 29.1 27.5 23.9 27.5 17.4V9.8L18 5.5Z" stroke="#10B981" stroke-width="2" fill="rgba(16,185,129,0.16)"/>
+            <path d="M18 11C15.5 11 13.5 13 13.5 15.5C13.5 19 18 23.5 18 23.5C18 23.5 22.5 19 22.5 15.5C22.5 13 20.5 11 18 11Z" fill="#2DD4BF"/>
+            <circle cx="18" cy="15.3" r="1.8" fill="#070B14"/>
+          </svg>
+        </span>
         <span class="hr-brand-text">SHEGUARD</span>
-        <span class="hr-brand-cube" aria-hidden="true"></span>
       </a>
 
       <nav class="hr-app-nav" id="main-nav" aria-label="Primary">
@@ -371,6 +378,7 @@
                 <strong id="live-offroute">0m / 100m</strong>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" id="btn-live-sim-walk" class="hr-btn-outline">Move Along Route</button>
                 <button type="button" id="btn-live-share-wa" class="hr-btn-outline">Share Location</button>
                 <button type="button" id="btn-live-sim-deviate" class="hr-btn-outline">Test &gt;100m Deviation</button>
                 <button type="button" id="btn-stop-journey" class="hr-btn-coral lg">|| Stop Journey</button>
@@ -493,8 +501,15 @@
       <div class="hr-footer-grid">
         <div class="hr-footer-brand-col">
           <div class="hr-brand">
+            <span class="hr-brand-logo" aria-hidden="true">
+              <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+                <rect width="36" height="36" rx="9" fill="#0B1220" stroke="#2DD4BF" stroke-opacity="0.45"/>
+                <path d="M18 5.5L8.5 9.8V17.4C8.5 23.9 12.7 29.1 18 30.8C23.3 29.1 27.5 23.9 27.5 17.4V9.8L18 5.5Z" stroke="#10B981" stroke-width="2" fill="rgba(16,185,129,0.16)"/>
+                <path d="M18 11C15.5 11 13.5 13 13.5 15.5C13.5 19 18 23.5 18 23.5C18 23.5 22.5 19 22.5 15.5C22.5 13 20.5 11 18 11Z" fill="#2DD4BF"/>
+                <circle cx="18" cy="15.3" r="1.8" fill="#070B14"/>
+              </svg>
+            </span>
             <span class="hr-brand-text" style="font-size:1.35rem;">SHEGUARD</span>
-            <span class="hr-brand-cube" aria-hidden="true"></span>
           </div>
           <p class="hr-footer-desc">
             Your Journey. Your Safety. Your Control. Real-time route tracking, 100-meter off-route deviation alerts, and instant WhatsApp &amp; SMS emergency dispatch.
@@ -604,6 +619,7 @@
       <h3>Are you safe?</h3>
       <p id="dev-modal-desc" class="dash-subtitle">Your GPS position is off the planned route. Confirm if this detour is intentional.</p>
       <div class="modal-countdown">Auto-alerting contacts in <strong id="dev-countdown-sec">30s</strong></div>
+      <div id="dev-wa-quick-links" class="contacts-stack" style="margin-bottom:12px;"></div>
       <div class="modal-btn-col">
         <button type="button" id="btn-dev-safe" class="btn-green-full">Yes, I'm Safe</button>
         <button type="button" id="btn-dev-alert" class="btn-red-full">Send Emergency Alert Now</button>

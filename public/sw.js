@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sheguard-shell-v5';
+const CACHE_NAME = 'sheguard-shell-v6';
 const APP_SHELL = [
   './',
   './index.html',

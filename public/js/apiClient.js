@@ -123,8 +123,12 @@ function buildWaAlert(reason, loc, contacts, rideInfo = {}) {
   if (rideInfo.rideProvider) rideBits.push(`Ride: ${rideInfo.rideProvider}`);
   if (rideInfo.vehicleNumber) rideBits.push(`Vehicle No: ${rideInfo.vehicleNumber}`);
   const rideLine = rideBits.length ? `\n${rideBits.join(' · ')}` : '';
-  const body = `[SHEGUARD] ${reason}${rideLine}\nLocation: ${mapsUrl}`;
-  const deliveries = (contacts || []).map((c) => {
+  const routeLine = rideInfo.originLabel && rideInfo.destinationLabel
+    ? `\nRoute: ${rideInfo.originLabel} -> ${rideInfo.destinationLabel}`
+    : '';
+  const body = `[SHEGUARD] ${reason}${routeLine}${rideLine}\nLocation: ${mapsUrl}`;
+  const validContacts = (contacts || []).filter((c) => c && c.notifyWhatsapp !== false);
+  const deliveries = validContacts.map((c) => {
     const digits = String(c.phone || '').replace(/[^\d]/g, '');
     const waDigits = digits.length === 10 ? `91${digits}` : digits;
     return {
@@ -133,7 +137,7 @@ function buildWaAlert(reason, loc, contacts, rideInfo = {}) {
       channel: 'WhatsApp',
       status: 'simulated',
       whatsappUrl: waDigits ? `https://wa.me/${waDigits}?text=${encodeURIComponent(body)}` : null,
-      note: 'Static mode: click Open WhatsApp to send alert message',
+      note: 'Demo Mode (no WhatsApp API key configured): tap Open WhatsApp to send alert',
     };
   });
   return {
@@ -141,6 +145,7 @@ function buildWaAlert(reason, loc, contacts, rideInfo = {}) {
     mode: 'demo',
     alertType: 'DEVIATION',
     reason,
+    messageBody: body,
     timestamp: new Date().toISOString(),
     deliveries,
   };
@@ -259,8 +264,21 @@ async function handleStaticApi(path, options = {}) {
       contacts: db.contacts,
     };
     db.journeys.unshift(session);
+    const startDispatch = body.notifyContactsOnStart
+      ? buildWaAlert(
+          `Started trip (${body.origin?.label || 'Origin'} -> ${body.destination?.label || 'Destination'})`,
+          body.origin,
+          db.contacts,
+          {
+            rideProvider: session.rideProvider,
+            vehicleNumber: session.vehicleNumber,
+            originLabel: body.origin?.label,
+            destinationLabel: body.destination?.label,
+          }
+        )
+      : null;
     saveStaticDb(db);
-    return { journey: session };
+    return { journey: session, startDispatch };
   }
 
   const locMatch = cleanPath.match(/^\/api\/journeys\/([^/]+)\/location$/);
@@ -284,6 +302,8 @@ async function handleStaticApi(path, options = {}) {
           autoWhatsappAlert = buildWaAlert(`Path changed (${dist}m off route)`, j.lastLocation, db.contacts, {
             rideProvider: j.rideProvider,
             vehicleNumber: j.vehicleNumber,
+            originLabel: j.origin?.label,
+            destinationLabel: j.destination?.label,
           });
           j.autoWhatsappDispatched = true;
           db.notifications.unshift({
@@ -334,6 +354,8 @@ async function handleStaticApi(path, options = {}) {
       alert: buildWaAlert('Emergency deviation alert', j.lastLocation, db.contacts, {
         rideProvider: j.rideProvider,
         vehicleNumber: j.vehicleNumber,
+        originLabel: j.origin?.label,
+        destinationLabel: j.destination?.label,
       }),
     };
   }

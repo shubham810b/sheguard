@@ -79,8 +79,24 @@ a { color: inherit; text-decoration: none; }
 .hr-brand {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 9px;
   flex-shrink: 0;
+  transition: transform 0.16s ease, filter 0.18s ease;
+}
+
+.hr-brand-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hr-brand-logo svg {
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.hr-brand:hover .hr-brand-logo svg {
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 10px rgba(45, 212, 191, 0.45));
 }
 
 .hr-brand-text {
@@ -172,10 +188,14 @@ section[id],
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
 }
 
 .hr-btn-outline:hover {
-  border-color: var(--emerald);
+  border-color: #2DD4BF;
+  background: rgba(16, 185, 129, 0.12);
+  box-shadow: 0 0 16px rgba(45, 212, 191, 0.24);
+  transform: translateY(-2px);
 }
 
 .hr-btn-emerald {
@@ -188,12 +208,13 @@ section[id],
   font-size: 0.88rem;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 0.14s ease, background 0.14s ease;
+  transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.18s ease;
 }
 
 .hr-btn-emerald:hover {
   background: var(--emerald-bright);
-  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35);
+  transform: translateY(-2px);
 }
 
 .hr-btn-emerald.lg { padding: 13px 24px; font-size: 0.95rem; }
@@ -209,6 +230,13 @@ section[id],
   font-size: 0.84rem;
   font-weight: 700;
   cursor: pointer;
+  transition: transform 0.16s ease, filter 0.18s ease, box-shadow 0.18s ease;
+}
+
+.hr-btn-coral:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 8px 22px rgba(244, 63, 94, 0.38);
+  transform: translateY(-2px);
 }
 
 .hr-btn-coral.lg {
@@ -1213,6 +1241,96 @@ section[id],
   .quick-ride-actions {
     grid-template-columns: 1fr;
   }
+}
+
+/* Universal Hover Polish for All Cards, Boxes & Interactive Buttons */
+.hr-float-box,
+.glass-card,
+.hr-bento-card,
+.mini-code-card,
+.route-field-card,
+.live-dark-bar,
+.route-normal-pill,
+.contacts-shield-banner,
+.floating-eta-chip {
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease, background 0.18s ease;
+}
+
+.hr-float-box:hover,
+.glass-card:hover,
+.route-field-card:hover,
+.live-dark-bar:hover,
+.route-normal-pill:hover,
+.contacts-shield-banner:hover {
+  border-color: rgba(45, 212, 191, 0.52);
+  box-shadow: 0 12px 30px rgba(16, 185, 129, 0.14), 0 0 0 1px rgba(45, 212, 191, 0.16);
+  transform: translateY(-2px);
+}
+
+.hr-bento-card:hover {
+  border: 1px solid rgba(45, 212, 191, 0.45);
+  box-shadow: 0 24px 52px rgba(16, 185, 129, 0.18);
+  transform: translateY(-2px);
+}
+
+.hr-bento-card.sos-bento:hover {
+  border-color: rgba(244, 63, 94, 0.55);
+  box-shadow: 0 24px 52px rgba(244, 63, 94, 0.2);
+}
+
+.mini-code-card:hover {
+  border-color: rgba(45, 212, 191, 0.5);
+  transform: translateY(-2px);
+}
+
+.btn-dark-sm,
+.btn-green-full,
+.btn-red-full,
+.icon-dark-btn,
+.icon-action-btn,
+.ride-vehicle-pill,
+.hr-btn-hero-outline,
+.standalone-tab-btn,
+a.priority-pill {
+  transition: transform 0.16s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, color 0.18s ease, filter 0.16s ease;
+}
+
+.btn-dark-sm:hover,
+.icon-dark-btn:hover,
+.ride-vehicle-pill:hover,
+.hr-btn-hero-outline:hover {
+  border-color: #2DD4BF;
+  background: rgba(16, 185, 129, 0.14);
+  color: #2DD4BF;
+  box-shadow: 0 0 16px rgba(45, 212, 191, 0.22);
+  transform: translateY(-2px);
+}
+
+.btn-green-full:hover,
+a.priority-pill:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 8px 20px rgba(16, 185, 129, 0.35);
+  transform: translateY(-2px);
+}
+
+.btn-red-full:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 8px 20px rgba(244, 63, 94, 0.35);
+  transform: translateY(-2px);
+}
+
+.icon-action-btn:hover {
+  color: #2DD4BF;
+  transform: scale(1.15);
+}
+
+.icon-action-btn.del:hover {
+  color: #F43F5E;
+}
+
+.standalone-tab-btn:hover {
+  color: #2DD4BF;
+  transform: translateY(-1px);
 }
 
 .banner-check-row { display: flex; align-items: center; gap: 12px; font-size: 0.9rem; font-weight: 600; }

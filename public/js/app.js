@@ -181,7 +181,11 @@ async function loadJourneys() {
   const res = await apiRequest(`/api/journeys?userId=${encodeURIComponent(state.user?.id || 'usr_priya_demo')}`);
   state.journeys = res.journeys || [];
   state.activeJourney = state.journeys.find((j) => j.status !== 'completed') || null;
-  if (state.activeJourney) startDurationTicker();
+  if (state.activeJourney) {
+    startDurationTicker();
+    startGpsWatch();
+    acquireWakeLock();
+  }
   renderDashboard();
   renderLiveTracking();
   renderHistory();
@@ -437,19 +441,37 @@ function startDurationTicker() {
 function startGpsWatch() {
   stopGpsWatch();
   if (!navigator.geolocation) return;
+
+  const onPosition = async (pos) => {
+    const lat = Number(pos.coords.latitude.toFixed(6));
+    const lng = Number(pos.coords.longitude.toFixed(6));
+    const accuracy = Math.round(pos.coords.accuracy || 15);
+    state.gps.lastCoords = { lat, lng, accuracy };
+    if (state.activeJourney && state.activeJourney.status !== 'completed') {
+      await pushLocationUpdate(lat, lng, accuracy);
+    }
+  };
+
+  // Start watching with high accuracy, falling back automatically to network location on laptops
   state.gps.watchId = navigator.geolocation.watchPosition(
-    async (pos) => {
-      const lat = Number(pos.coords.latitude.toFixed(6));
-      const lng = Number(pos.coords.longitude.toFixed(6));
-      const accuracy = Math.round(pos.coords.accuracy || 15);
-      state.gps.lastCoords = { lat, lng, accuracy };
-      if (state.activeJourney && state.activeJourney.status !== 'completed') {
-        await pushLocationUpdate(lat, lng, accuracy);
-      }
+    onPosition,
+    () => {
+      stopGpsWatch();
+      state.gps.watchId = navigator.geolocation.watchPosition(
+        onPosition,
+        () => {},
+        { enableHighAccuracy: false, maximumAge: 10000, timeout: 10000 }
+      );
     },
-    () => {},
-    { enableHighAccuracy: true, maximumAge: 5000 }
+    { enableHighAccuracy: true, maximumAge: 5000, timeout: 8000 }
   );
+
+  // Trigger an immediate single GPS fix so live marker/status refresh right away
+  getCurrentGpsCoordsPromise().then((loc) => {
+    if (loc && state.activeJourney && state.activeJourney.status !== 'completed') {
+      pushLocationUpdate(loc.lat, loc.lng, loc.accuracy || 20).catch(() => {});
+    }
+  });
 }
 
 function stopGpsWatch() {
@@ -478,7 +500,11 @@ async function pushLocationUpdate(lat, lng, accuracy = 12) {
       .filter((d) => d.channel?.includes('WhatsApp'))
       .map((d) => d.contactName)
       .join(', ');
-    showToast(`Path changed (>100m)! Auto WhatsApp alert sent to ${names || 'added contacts'}.`, 'error');
+    const msg =
+      res.autoWhatsappAlert.mode === 'live'
+        ? `Path changed (>100m)! Automatic WhatsApp alert sent to ${names || 'added contacts'}.`
+        : `Deviation >100m! Tap "Open WhatsApp" in the alert popup to notify ${names || 'parents'} (Demo Mode).`;
+    showToast(msg, 'error');
     loadNotifications();
   } else if (res.status === 'deviation_detected') {
     showToast(`Off-route (${res.distanceFromRouteMeters}m > 100m) — reading ${res.consecutiveDeviations}/${res.persistentCountRequired}.`, 'info');
@@ -499,6 +525,23 @@ function openDeviationModal(dist) {
   state.deviationModal.secondsLeft = 30;
   $('dev-modal-desc').textContent = `Your GPS position is ${dist}m away from the planned route (>100m). Confirm if this route change is intentional.`;
   $('dev-countdown-sec').textContent = '30s';
+
+  const waContainer = $('dev-wa-quick-links');
+  if (waContainer) {
+    const waDeliveries = (state.lastAutoWhatsappAlert?.deliveries || []).filter((d) => d.whatsappUrl);
+    waContainer.innerHTML = waDeliveries.length
+      ? waDeliveries
+          .map(
+            (d) => `
+            <div class="glass-card contact-row-card" style="padding:9px 12px;">
+              <div><strong>${escapeHtml(d.contactName)}</strong><span> · Notify on WhatsApp</span></div>
+              <a href="${escapeHtml(d.whatsappUrl)}" target="_blank" rel="noopener noreferrer" class="priority-pill">Open WhatsApp ↗</a>
+            </div>`
+          )
+          .join('')
+      : '';
+  }
+
   $('modal-deviation').classList.remove('hidden');
 
   clearInterval(state.deviationModal.timerId);
@@ -605,14 +648,35 @@ function getCurrentGpsCoordsPromise() {
 
 function buildRideRedirectUrl(provider, pickup, dest) {
   const dropName = dest.label || 'Drop Location';
+  const enc = encodeURIComponent;
+  const ua = navigator.userAgent || '';
+  const isAndroid = /android/i.test(ua);
+  const isIOS = /iPhone|iPad|iPod/i.test(ua);
+
+  let webUrl = '';
+  let nativeUrl = '';
+
   if (provider === 'ola') {
-    return `https://book.olacabs.com/?lat=${pickup.lat}&lng=${pickup.lng}&drop_name=${encodeURIComponent(dropName)}&drop_lat=${dest.lat}&drop_lng=${dest.lng}`;
+    webUrl = `https://book.olacabs.com/?lat=${pickup.lat}&lng=${pickup.lng}&drop_name=${enc(dropName)}&drop_lat=${dest.lat}&drop_lng=${dest.lng}`;
+    nativeUrl = isAndroid
+      ? `intent://app/launch?lat=${pickup.lat}&lng=${pickup.lng}&drop_lat=${dest.lat}&drop_lng=${dest.lng}&drop_name=${enc(dropName)}#Intent;scheme=olacabs;package=com.olacabs.customer;S.browser_fallback_url=${enc(webUrl)};end`
+      : `olacabs://app/launch?lat=${pickup.lat}&lng=${pickup.lng}&drop_lat=${dest.lat}&drop_lng=${dest.lng}&drop_name=${enc(dropName)}`;
+  } else if (provider === 'uber') {
+    webUrl = `https://m.uber.com/ul/?action=setPickup&pickup[latitude]=${pickup.lat}&pickup[longitude]=${pickup.lng}&dropoff[formatted_address]=${enc(dropName)}&dropoff[latitude]=${dest.lat}&dropoff[longitude]=${dest.lng}`;
+    nativeUrl = isAndroid
+      ? `intent://?action=setPickup&pickup[latitude]=${pickup.lat}&pickup[longitude]=${pickup.lng}&dropoff[formatted_address]=${enc(dropName)}&dropoff[latitude]=${dest.lat}&dropoff[longitude]=${dest.lng}#Intent;scheme=uber;package=com.ubercab;S.browser_fallback_url=${enc(webUrl)};end`
+      : `uber://?action=setPickup&pickup[latitude]=${pickup.lat}&pickup[longitude]=${pickup.lng}&dropoff[formatted_address]=${enc(dropName)}&dropoff[latitude]=${dest.lat}&dropoff[longitude]=${dest.lng}`;
+  } else {
+    webUrl = `https://www.rapido.bike/?pickup_lat=${pickup.lat}&pickup_lng=${pickup.lng}&drop_lat=${dest.lat}&drop_lng=${dest.lng}&drop_name=${enc(dropName)}`;
+    nativeUrl = isAndroid
+      ? `intent://book?pickup_lat=${pickup.lat}&pickup_lng=${pickup.lng}&drop_lat=${dest.lat}&drop_lng=${dest.lng}&drop_name=${enc(dropName)}#Intent;scheme=rapido;package=com.rapido.passenger;S.browser_fallback_url=${enc(webUrl)};end`
+      : `rapido://book?pickup_lat=${pickup.lat}&pickup_lng=${pickup.lng}&drop_lat=${dest.lat}&drop_lng=${dest.lng}&drop_name=${enc(dropName)}`;
   }
-  if (provider === 'uber') {
-    return `https://m.uber.com/ul/?action=setPickup&pickup[latitude]=${pickup.lat}&pickup[longitude]=${pickup.lng}&dropoff[formatted_address]=${encodeURIComponent(dropName)}&dropoff[latitude]=${dest.lat}&dropoff[longitude]=${dest.lng}`;
+
+  if (isAndroid || isIOS) {
+    return { primaryUrl: nativeUrl, webUrl, isMobileApp: true };
   }
-  // Rapido mobile/web universal link
-  return `https://www.rapido.bike/?pickup_lat=${pickup.lat}&pickup_lng=${pickup.lng}&drop_lat=${dest.lat}&drop_lng=${dest.lng}&drop_name=${encodeURIComponent(dropName)}`;
+  return { primaryUrl: webUrl, webUrl, isMobileApp: false };
 }
 
 function openRideVehicleModal(providerLabel, rideUrl, wakeAcquired) {
@@ -627,7 +691,7 @@ function openRideVehicleModal(providerLabel, rideUrl, wakeAcquired) {
   }
   if ($('ride-open-link-fallback') && rideUrl) {
     $('ride-open-link-fallback').href = rideUrl;
-    $('ride-open-link-fallback').textContent = `Open ${providerLabel} Ride Link ↗`;
+    $('ride-open-link-fallback').textContent = `Open ${providerLabel} Ride App / Web ↗`;
   }
   if ($('ride-vehicle-input')) {
     $('ride-vehicle-input').value = state.activeJourney?.vehicleNumber || '';
@@ -646,12 +710,19 @@ async function launchQuickSafeRide(provider) {
   }
 
   const providerLabel = provider === 'ola' ? 'Ola' : provider === 'uber' ? 'Uber' : 'Rapido';
-  // Open target tab synchronously during user gesture so laptop popup blockers do not block _blank
-  const rideTab = window.open('about:blank', '_blank');
-  if (rideTab) {
-    try {
-      rideTab.opener = null;
-    } catch {}
+  const isMobile = /android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+
+  // On desktop/laptop, reserve a loading window synchronously so Chrome never blocks _blank after async awaits
+  let rideTab = null;
+  if (!isMobile) {
+    rideTab = window.open('', '_blank');
+    if (rideTab) {
+      try {
+        rideTab.document.write(
+          `<!doctype html><title>Opening ${providerLabel}...</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#070B14;color:#2DD4BF;font-family:system-ui,sans-serif;text-align:center;"><div><h2>Launching ${providerLabel}...</h2><p style="color:#9CA3AF;">SHEGUARD Live 100m Radar &amp; Wake Lock armed.</p></div></body>`
+        );
+      } catch {}
+    }
   }
 
   try {
@@ -703,15 +774,26 @@ async function launchQuickSafeRide(provider) {
     renderLiveTracking();
     renderHistory();
 
-    const rideUrl = buildRideRedirectUrl(provider, pickup, dest);
-    if (rideTab && !rideTab.closed) {
-      rideTab.location.replace(rideUrl);
+    const links = buildRideRedirectUrl(provider, pickup, dest);
+    if (isMobile) {
+      const a = document.createElement('a');
+      a.href = links.primaryUrl;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } else if (rideTab && !rideTab.closed) {
+      rideTab.location.href = links.webUrl;
+      try {
+        rideTab.opener = null;
+      } catch {}
     } else {
-      window.open(rideUrl, '_blank', 'noopener,noreferrer');
+      window.open(links.webUrl, '_blank', 'noopener,noreferrer');
     }
 
     showToast(`${providerLabel} opened! SheGuard 100m tracking & Wake Lock active.`, 'success');
-    openRideVehicleModal(providerLabel, rideUrl, wakeAcquired);
+    openRideVehicleModal(providerLabel, links.primaryUrl || links.webUrl, wakeAcquired);
   } catch (err) {
     if (rideTab && !rideTab.closed) {
       try {
@@ -754,7 +836,10 @@ async function triggerSos() {
 }
 
 function showSosResult(alert) {
-  $('sos-modal-summary').textContent = `${alert.reason} (${alert.mode === 'live' ? 'Live SMS/WhatsApp' : 'Demo Mode'})`;
+  $('sos-modal-summary').textContent =
+    alert.mode === 'live'
+      ? `${alert.reason} (Sent via Live WhatsApp & SMS API)`
+      : `${alert.reason} (Demo Mode — tap Open WhatsApp below to send message now)`;
   $('sos-modal-deliveries').innerHTML = (alert.deliveries || [])
     .map(
       (d) => `
@@ -1123,12 +1208,12 @@ function bindEvents() {
   $('btn-edit-ride-vehicle')?.addEventListener('click', () => {
     if (!state.activeJourney) return;
     const prov = state.activeJourney.rideProvider || 'Ride';
-    const url = buildRideRedirectUrl(
+    const links = buildRideRedirectUrl(
       prov.toLowerCase(),
       state.activeJourney.origin || { lat: 12.9784, lng: 77.6408 },
       state.activeJourney.destination || { lat: 12.9756, lng: 77.6066, label: 'Drop Location' }
     );
-    openRideVehicleModal(prov, url, Boolean(state.wakeLock));
+    openRideVehicleModal(prov, links.primaryUrl || links.webUrl, Boolean(state.wakeLock));
   });
 
   $('btn-skip-ride-vehicle')?.addEventListener('click', () => {
@@ -1230,6 +1315,7 @@ function bindEvents() {
       state.lastAutoWhatsappAlert = null;
       startDurationTicker();
       startGpsWatch();
+      await acquireWakeLock();
       renderDashboard();
       renderLiveTracking();
       showToast('Journey started! Live 100m tracking active.', 'success');
@@ -1260,6 +1346,16 @@ function bindEvents() {
     // ~150m north offset (> 100m threshold)
     await pushLocationUpdate(Number((pt.lat + 0.0014).toFixed(6)), Number((pt.lng + 0.0002).toFixed(6)), 10);
   }
+
+  $('btn-live-sim-walk')?.addEventListener('click', async () => {
+    if (!state.activeJourney?.routePath?.length) {
+      return showToast('Start a journey first in Plan Journey.', 'info');
+    }
+    state.simStep = Math.min(state.activeJourney.routePath.length - 1, state.simStep + 1);
+    const pt = state.activeJourney.routePath[state.simStep];
+    await pushLocationUpdate(pt.lat, pt.lng, 10);
+    showToast(`Live position updated (${state.simStep + 1}/${state.activeJourney.routePath.length})`, 'info');
+  });
 
   $('btn-live-sim-deviate').addEventListener('click', simulateDeviationPing);
   $('btn-sim-deviate').addEventListener('click', async () => {
