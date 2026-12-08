@@ -151,6 +151,55 @@
         </div>
       </div>
 
+      <!-- Quick Safe Ride (Below Deviation Radar Card) -->
+      <section id="sec-quick-safe-ride" class="quick-ride-card" aria-labelledby="quick-ride-heading">
+        <div class="quick-ride-head">
+          <div>
+            <span class="ride-teal-pill">Safe Ride Guard</span>
+            <h3 id="quick-ride-heading">Quick Safe Ride</h3>
+            <p class="quick-ride-sub">
+              Auto-arms live 100m route radar, GPS tracking &amp; Screen Wake Lock before opening Rapido, Ola, or Uber.
+            </p>
+          </div>
+          <div class="quick-ride-badges">
+            <span id="quick-ride-status-pill" class="ride-status-pill">Wake Lock Ready</span>
+            <button type="button" id="btn-edit-ride-vehicle" class="ride-vehicle-pill hidden">Vehicle: -- ✎</button>
+          </div>
+        </div>
+
+        <div class="quick-ride-controls">
+          <div class="quick-ride-input-wrap">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2DD4BF" stroke-width="2" aria-hidden="true">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+            </svg>
+            <input
+              type="text"
+              id="quick-ride-dest"
+              placeholder="Enter drop destination (e.g. MG Road, Bengaluru)"
+              autocomplete="street-address"
+            />
+          </div>
+
+          <div class="quick-ride-actions">
+            <button type="button" id="btn-ride-rapido" class="ride-provider-btn" data-ride-provider="rapido">
+              <span class="ride-provider-dot rapido"></span>
+              <span>Rapido</span>
+              <small>Auto Guard ↗</small>
+            </button>
+            <button type="button" id="btn-ride-ola" class="ride-provider-btn" data-ride-provider="ola">
+              <span class="ride-provider-dot ola"></span>
+              <span>Ola</span>
+              <small>Auto Guard ↗</small>
+            </button>
+            <button type="button" id="btn-ride-uber" class="ride-provider-btn" data-ride-provider="uber">
+              <span class="ride-provider-dot uber"></span>
+              <span>Uber</span>
+              <small>Auto Guard ↗</small>
+            </button>
+          </div>
+        </div>
+      </section>
+
       <!-- 2 Signature Bento Cards -->
       <div class="hr-bento-grid">
         <article class="hr-bento-card">
@@ -591,6 +640,40 @@
         <button type="button" id="btn-close-install-modal" class="btn-dark-sm" style="flex:1;">Close</button>
         <button type="button" id="btn-confirm-pwa-install" class="hr-btn-emerald" style="flex:1;">Install Now</button>
       </div>
+    </div>
+  </div>
+
+  <div id="modal-ride-vehicle" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card dark-modal ride-vehicle-modal">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <span class="ride-teal-pill" id="ride-vehicle-provider-badge">100m Radar &amp; Wake Lock Active</span>
+        <span id="ride-wake-lock-badge" class="emerald-pill">Screen Wake Lock ON</span>
+      </div>
+      <h3>Enter Vehicle Number</h3>
+      <p id="ride-modal-desc" class="dash-subtitle" style="margin:6px 0 14px;">
+        Once you board your <strong id="ride-vehicle-provider-name">ride</strong>, enter the vehicle number so it is automatically included in parent WhatsApp &amp; SOS alerts.
+      </p>
+
+      <a id="ride-open-link-fallback" href="#" target="_blank" rel="noopener noreferrer" class="btn-dark-sm" style="display:inline-flex;align-items:center;justify-content:center;width:100%;margin-bottom:14px;border-color:rgba(45,212,191,0.45);color:#2DD4BF;">
+        Open Ride Booking Link ↗
+      </a>
+
+      <form id="form-ride-vehicle" class="auth-form">
+        <div class="dark-input-wrap" style="border-color:rgba(16,185,129,0.45);">
+          <input
+            type="text"
+            id="ride-vehicle-input"
+            placeholder="e.g. KA 05 MN 4821"
+            maxlength="24"
+            autocomplete="off"
+            required
+          />
+        </div>
+        <div style="display:flex;gap:10px;margin-top:4px;">
+          <button type="button" id="btn-skip-ride-vehicle" class="btn-dark-sm" style="flex:1;">Boarded Later</button>
+          <button type="submit" class="hr-btn-emerald" style="flex:1.4;">Save Vehicle Number</button>
+        </div>
+      </form>
     </div>
   </div>
 

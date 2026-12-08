@@ -249,6 +249,31 @@ async function runTests() {
     });
     assert.equal(blockedLoc.status, 403);
 
+    // Quick Safe Ride vehicle number update & inclusion in WhatsApp/SOS alerts
+    const vehRes = await fetch(`${baseUrl}/api/journeys/${jId}/vehicle`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rideProvider: 'Ola', vehicleNumber: 'KA 05 MN 4821' }),
+    }).then((r) => r.json());
+    assert.equal(vehRes.journey.rideProvider, 'Ola');
+    assert.equal(vehRes.journey.vehicleNumber, 'KA 05 MN 4821');
+
+    const rideSos = await fetch(`${baseUrl}/api/alerts/sos`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${signupRes.token}`,
+      },
+      body: JSON.stringify({
+        journeyId: jId,
+        userName: 'Ananya V.',
+        location: { lat: 12.983, lng: 77.6237, address: 'Test Point' },
+        contacts: [verifyContact.contact],
+      }),
+    }).then((r) => r.json());
+    assert.ok(rideSos.alert.messageBody.includes('Ride: Ola'));
+    assert.ok(rideSos.alert.messageBody.includes('Vehicle No: KA 05 MN 4821'));
+
     // Stop journey
     const stopRes = await fetch(`${baseUrl}/api/journeys/${jId}/stop`, {
       method: 'POST',

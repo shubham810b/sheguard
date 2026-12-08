@@ -733,6 +733,8 @@ app.post('/api/journeys/start', async (req, res) => {
     notifyContactsOnStart,
     shareWithGuardians,
     source,
+    rideProvider,
+    vehicleNumber,
   } = req.body || {};
 
   if (!origin || !destination || !Array.isArray(routePath) || routePath.length < 2) {
@@ -819,6 +821,8 @@ app.post('/api/journeys/start', async (req, res) => {
     alertsSent: [],
     shareWithGuardians: shareWithGuardians !== false && userPrivacy.liveSharingEnabled !== false,
     source: source || 'web',
+    rideProvider: rideProvider ? String(rideProvider).trim() : null,
+    vehicleNumber: vehicleNumber ? String(vehicleNumber).trim().toUpperCase() : null,
   };
 
   journeys.set(id, session);
@@ -984,6 +988,8 @@ app.post('/api/journeys/:id/location', async (req, res) => {
               originLabel: session.origin?.label,
               destinationLabel: session.destination?.label,
               distanceFromRouteMeters,
+              rideProvider: session.rideProvider,
+              vehicleNumber: session.vehicleNumber,
               contacts: waContacts,
               channels: { sms: false, whatsapp: true, push: true },
             });
@@ -1118,6 +1124,8 @@ app.post('/api/journeys/:id/confirm-deviation', async (req, res) => {
       originLabel: session.origin?.label,
       destinationLabel: session.destination?.label,
       distanceFromRouteMeters: session.distanceFromRouteMeters,
+      rideProvider: session.rideProvider,
+      vehicleNumber: session.vehicleNumber,
       contacts: session.contacts,
       channels: session.alertSettings,
     });
@@ -1146,6 +1154,20 @@ app.post('/api/journeys/:id/confirm-deviation', async (req, res) => {
   }
 
   return res.status(400).json({ error: 'Invalid action. Use "safe", "alert", or "timeout".' });
+});
+
+app.post('/api/journeys/:id/vehicle', (req, res) => {
+  const session = journeys.get(req.params.id);
+  if (!session) {
+    return res.status(404).json({ error: 'Journey session not found.' });
+  }
+  const { vehicleNumber, rideProvider } = req.body || {};
+  if (rideProvider) session.rideProvider = String(rideProvider).trim();
+  if (typeof vehicleNumber === 'string') {
+    session.vehicleNumber = vehicleNumber.trim().toUpperCase();
+  }
+  wsHub.broadcastEvent({ type: 'journey_vehicle_updated', journey: session });
+  return res.json({ journey: session });
 });
 
 app.post('/api/journeys/:id/stop', (req, res) => {
@@ -1183,7 +1205,7 @@ app.post('/api/journeys/:id/stop', (req, res) => {
 // ==========================================
 
 app.post('/api/alerts/sos', async (req, res) => {
-  const { journeyId, userId, userName, location, contacts, reason, channels } = req.body || {};
+  const { journeyId, userId, userName, location, contacts, reason, channels, rideProvider, vehicleNumber } = req.body || {};
 
   let session = null;
   if (journeyId && journeys.has(journeyId)) {
@@ -1205,6 +1227,8 @@ app.post('/api/alerts/sos', async (req, res) => {
     originLabel: session?.origin?.label,
     destinationLabel: session?.destination?.label,
     distanceFromRouteMeters: session?.distanceFromRouteMeters,
+    rideProvider: rideProvider || session?.rideProvider,
+    vehicleNumber: vehicleNumber || session?.vehicleNumber,
     contacts: effectiveContacts,
     channels: channels || session?.alertSettings || { sms: true, whatsapp: true, push: true },
   });

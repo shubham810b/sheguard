@@ -117,9 +117,13 @@ function minDistMeters(pt, path) {
   return Math.round(best);
 }
 
-function buildWaAlert(reason, loc, contacts) {
+function buildWaAlert(reason, loc, contacts, rideInfo = {}) {
   const mapsUrl = loc ? `https://maps.google.com/?q=${loc.lat.toFixed(6)},${loc.lng.toFixed(6)}` : '';
-  const body = `[SHEGUARD] ${reason}\nLocation: ${mapsUrl}`;
+  const rideBits = [];
+  if (rideInfo.rideProvider) rideBits.push(`Ride: ${rideInfo.rideProvider}`);
+  if (rideInfo.vehicleNumber) rideBits.push(`Vehicle No: ${rideInfo.vehicleNumber}`);
+  const rideLine = rideBits.length ? `\n${rideBits.join(' · ')}` : '';
+  const body = `[SHEGUARD] ${reason}${rideLine}\nLocation: ${mapsUrl}`;
   const deliveries = (contacts || []).map((c) => {
     const digits = String(c.phone || '').replace(/[^\d]/g, '');
     const waDigits = digits.length === 10 ? `91${digits}` : digits;
@@ -249,6 +253,8 @@ async function handleStaticApi(path, options = {}) {
       distanceFromRouteMeters: 0,
       consecutiveDeviations: 0,
       autoWhatsappDispatched: false,
+      rideProvider: body.rideProvider ? String(body.rideProvider).trim() : null,
+      vehicleNumber: body.vehicleNumber ? String(body.vehicleNumber).trim().toUpperCase() : null,
       alertSettings: { ...db.settings },
       contacts: db.contacts,
     };
@@ -275,7 +281,10 @@ async function handleStaticApi(path, options = {}) {
         j.status = 'awaiting_confirmation';
         requiresConfirmation = true;
         if (!j.autoWhatsappDispatched && j.alertSettings?.autoWhatsappOnPathChange !== false) {
-          autoWhatsappAlert = buildWaAlert(`Path changed (${dist}m off route)`, j.lastLocation, db.contacts);
+          autoWhatsappAlert = buildWaAlert(`Path changed (${dist}m off route)`, j.lastLocation, db.contacts, {
+            rideProvider: j.rideProvider,
+            vehicleNumber: j.vehicleNumber,
+          });
           j.autoWhatsappDispatched = true;
           db.notifications.unshift({
             id: `ntf_${Date.now()}`,
@@ -320,7 +329,25 @@ async function handleStaticApi(path, options = {}) {
     }
     j.status = 'alert_sent';
     saveStaticDb(db);
-    return { journey: j, alert: buildWaAlert('Emergency deviation alert', j.lastLocation, db.contacts) };
+    return {
+      journey: j,
+      alert: buildWaAlert('Emergency deviation alert', j.lastLocation, db.contacts, {
+        rideProvider: j.rideProvider,
+        vehicleNumber: j.vehicleNumber,
+      }),
+    };
+  }
+
+  const vehMatch = cleanPath.match(/^\/api\/journeys\/([^/]+)\/vehicle$/);
+  if (vehMatch && method === 'POST') {
+    const j = db.journeys.find((x) => x.id === vehMatch[1]);
+    if (!j) throw new Error('Journey not found');
+    if (body.rideProvider) j.rideProvider = String(body.rideProvider).trim();
+    if (typeof body.vehicleNumber === 'string') {
+      j.vehicleNumber = body.vehicleNumber.trim().toUpperCase();
+    }
+    saveStaticDb(db);
+    return { journey: j };
   }
 
   const stopMatch = cleanPath.match(/^\/api\/journeys\/([^/]+)\/stop$/);
@@ -332,7 +359,11 @@ async function handleStaticApi(path, options = {}) {
   }
 
   if (cleanPath === '/api/alerts/sos' && method === 'POST') {
-    const alert = buildWaAlert('Manual Emergency SOS Triggered', body.location, db.contacts);
+    const active = db.journeys.find((x) => x.id === body.journeyId) || db.journeys.find((x) => x.status !== 'completed');
+    const alert = buildWaAlert('Manual Emergency SOS Triggered', body.location, db.contacts, {
+      rideProvider: body.rideProvider || active?.rideProvider,
+      vehicleNumber: body.vehicleNumber || active?.vehicleNumber,
+    });
     db.notifications.unshift({
       id: `ntf_${Date.now()}`,
       title: 'EMERGENCY SOS TRIGGERED',

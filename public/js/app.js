@@ -44,6 +44,8 @@ const state = {
   pendingOtpIdentifier: '',
   forgotStep: 1,
   deferredInstallPrompt: null,
+  wakeLock: null,
+  quickRidePlace: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -126,6 +128,9 @@ async function hydrateWebsiteFeatures(user = null) {
   attachAutocomplete($('planner-to'), (p) => {
     state.planner.destination = p;
   });
+  attachAutocomplete($('quick-ride-dest'), (p) => {
+    state.quickRidePlace = p;
+  });
 
   await previewPlannerRoute();
   renderLiveTracking();
@@ -206,6 +211,9 @@ async function loadSettings() {
 function renderDashboard() {
   $('dash-location-val').textContent = state.gps.lastAddress || 'Indiranagar, Bengaluru';
   const statusEl = $('dash-journey-status');
+  const rideStatusPill = $('quick-ride-status-pill');
+  const vehicleBtn = $('btn-edit-ride-vehicle');
+
   if (state.activeJourney && state.activeJourney.status !== 'completed') {
     const labelMap = {
       on_track: 'On Track',
@@ -214,8 +222,32 @@ function renderDashboard() {
       alert_sent: 'Alert Sent',
     };
     statusEl.textContent = labelMap[state.activeJourney.status] || 'Active';
+
+    if (rideStatusPill) {
+      const wakeLabel = state.wakeLock ? 'Wake Lock ON' : '100m Radar ON';
+      rideStatusPill.textContent = state.activeJourney.rideProvider
+        ? `${state.activeJourney.rideProvider} · ${wakeLabel}`
+        : wakeLabel;
+      rideStatusPill.classList.add('armed');
+    }
+    if (vehicleBtn) {
+      if (state.activeJourney.vehicleNumber) {
+        vehicleBtn.textContent = `Vehicle: ${state.activeJourney.vehicleNumber} ✎`;
+        vehicleBtn.classList.remove('hidden');
+      } else if (state.activeJourney.rideProvider) {
+        vehicleBtn.textContent = '+ Enter Vehicle No';
+        vehicleBtn.classList.remove('hidden');
+      } else {
+        vehicleBtn.classList.add('hidden');
+      }
+    }
   } else {
     statusEl.textContent = 'Not Started';
+    if (rideStatusPill) {
+      rideStatusPill.textContent = state.wakeLock ? 'Wake Lock Active' : 'Wake Lock Ready';
+      rideStatusPill.classList.remove('armed');
+    }
+    vehicleBtn?.classList.add('hidden');
   }
 }
 
@@ -500,6 +532,196 @@ async function handleDeviation(action) {
   }
 }
 
+async function acquireWakeLock() {
+  if (!('wakeLock' in navigator)) return false;
+  try {
+    if (state.wakeLock) return true;
+    state.wakeLock = await navigator.wakeLock.request('screen');
+    state.wakeLock.addEventListener('release', () => {
+      state.wakeLock = null;
+    });
+    renderDashboard();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function releaseWakeLock() {
+  if (!state.wakeLock) return;
+  try {
+    await state.wakeLock.release();
+  } catch {
+    // Ignore already released
+  }
+  state.wakeLock = null;
+  renderDashboard();
+}
+
+function getCurrentGpsCoordsPromise() {
+  return new Promise((resolve) => {
+    const fallbackCoords = state.gps.lastCoords || {
+      lat: state.planner.origin?.lat || 12.9784,
+      lng: state.planner.origin?.lng || 77.6408,
+      accuracy: 25,
+    };
+
+    if (!navigator.geolocation) {
+      resolve(fallbackCoords);
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        const accuracy = Math.round(pos.coords.accuracy || 15);
+        const addr = await reverseGeocode(lat, lng).catch(() => `${lat.toFixed(4)}, ${lng.toFixed(4)}`);
+        state.gps.lastCoords = { lat, lng, accuracy };
+        state.gps.lastAddress = addr;
+        $('dash-location-val').textContent = addr;
+        resolve({ lat, lng, accuracy, label: addr });
+      },
+      () => {
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const lat = Number(pos.coords.latitude.toFixed(6));
+            const lng = Number(pos.coords.longitude.toFixed(6));
+            const accuracy = Math.round(pos.coords.accuracy || 35);
+            const addr = await reverseGeocode(lat, lng).catch(() => `${lat.toFixed(4)}, ${lng.toFixed(4)}`);
+            state.gps.lastCoords = { lat, lng, accuracy };
+            state.gps.lastAddress = addr;
+            $('dash-location-val').textContent = addr;
+            resolve({ lat, lng, accuracy, label: addr });
+          },
+          () => resolve({ ...fallbackCoords, label: state.gps.lastAddress || 'Current Location' }),
+          { enableHighAccuracy: false, maximumAge: 60000, timeout: 6000 }
+        );
+      },
+      { enableHighAccuracy: true, timeout: 5000 }
+    );
+  });
+}
+
+function buildRideRedirectUrl(provider, pickup, dest) {
+  const dropName = dest.label || 'Drop Location';
+  if (provider === 'ola') {
+    return `https://book.olacabs.com/?lat=${pickup.lat}&lng=${pickup.lng}&drop_name=${encodeURIComponent(dropName)}&drop_lat=${dest.lat}&drop_lng=${dest.lng}`;
+  }
+  if (provider === 'uber') {
+    return `https://m.uber.com/ul/?action=setPickup&pickup[latitude]=${pickup.lat}&pickup[longitude]=${pickup.lng}&dropoff[formatted_address]=${encodeURIComponent(dropName)}&dropoff[latitude]=${dest.lat}&dropoff[longitude]=${dest.lng}`;
+  }
+  // Rapido mobile/web universal link
+  return `https://www.rapido.bike/?pickup_lat=${pickup.lat}&pickup_lng=${pickup.lng}&drop_lat=${dest.lat}&drop_lng=${dest.lng}&drop_name=${encodeURIComponent(dropName)}`;
+}
+
+function openRideVehicleModal(providerLabel, rideUrl, wakeAcquired) {
+  if ($('ride-vehicle-provider-name')) {
+    $('ride-vehicle-provider-name').textContent = providerLabel;
+  }
+  if ($('ride-vehicle-provider-badge')) {
+    $('ride-vehicle-provider-badge').textContent = `${providerLabel} · 100m Radar Active`;
+  }
+  if ($('ride-wake-lock-badge')) {
+    $('ride-wake-lock-badge').textContent = wakeAcquired ? 'Screen Wake Lock ON' : 'Background Tracking ON';
+  }
+  if ($('ride-open-link-fallback') && rideUrl) {
+    $('ride-open-link-fallback').href = rideUrl;
+    $('ride-open-link-fallback').textContent = `Open ${providerLabel} Ride Link ↗`;
+  }
+  if ($('ride-vehicle-input')) {
+    $('ride-vehicle-input').value = state.activeJourney?.vehicleNumber || '';
+  }
+  $('modal-ride-vehicle')?.classList.remove('hidden');
+  setTimeout(() => $('ride-vehicle-input')?.focus(), 100);
+}
+
+async function launchQuickSafeRide(provider) {
+  const destInput = $('quick-ride-dest');
+  const destText = destInput?.value.trim() || '';
+  if (!destText) {
+    showToast('Please enter your destination first.', 'error');
+    destInput?.focus();
+    return;
+  }
+
+  const providerLabel = provider === 'ola' ? 'Ola' : provider === 'uber' ? 'Uber' : 'Rapido';
+  // Open target tab synchronously during user gesture so laptop popup blockers do not block _blank
+  const rideTab = window.open('about:blank', '_blank');
+  if (rideTab) {
+    try {
+      rideTab.opener = null;
+    } catch {}
+  }
+
+  try {
+    const gpsCoords = await getCurrentGpsCoordsPromise();
+    const pickup = {
+      lat: gpsCoords.lat,
+      lng: gpsCoords.lng,
+      label: gpsCoords.label || state.gps.lastAddress || 'Current GPS Location',
+    };
+
+    const dest =
+      state.quickRidePlace && state.quickRidePlace.label === destText
+        ? state.quickRidePlace
+        : await geocodeLocation(destText, pickup);
+
+    const routes = await computeAlternativeRoutes(pickup, dest);
+    const route = routes[0];
+
+    state.planner.origin = pickup;
+    state.planner.destination = dest;
+    state.planner.route = route;
+    if ($('planner-from')) $('planner-from').value = pickup.label;
+    if ($('planner-to')) $('planner-to').value = dest.label;
+
+    const res = await apiRequest('/api/journeys/start', {
+      method: 'POST',
+      body: JSON.stringify({
+        userId: state.user?.id || 'usr_priya_demo',
+        userName: state.user?.name || 'Priya Sharma',
+        origin: pickup,
+        destination: dest,
+        routePath: route.path,
+        etaText: route.etaText,
+        distanceText: route.distanceText,
+        contacts: state.contacts,
+        notifyContactsOnStart: true,
+        rideProvider: providerLabel,
+        source: `quick_safe_ride_${provider}`,
+      }),
+    });
+
+    state.activeJourney = res.journey;
+    state.simStep = 0;
+    state.lastAutoWhatsappAlert = null;
+    startDurationTicker();
+    startGpsWatch();
+    const wakeAcquired = await acquireWakeLock();
+    renderDashboard();
+    renderLiveTracking();
+    renderHistory();
+
+    const rideUrl = buildRideRedirectUrl(provider, pickup, dest);
+    if (rideTab && !rideTab.closed) {
+      rideTab.location.replace(rideUrl);
+    } else {
+      window.open(rideUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    showToast(`${providerLabel} opened! SheGuard 100m tracking & Wake Lock active.`, 'success');
+    openRideVehicleModal(providerLabel, rideUrl, wakeAcquired);
+  } catch (err) {
+    if (rideTab && !rideTab.closed) {
+      try {
+        rideTab.close();
+      } catch {}
+    }
+    showToast(err.message || 'Could not start Quick Safe Ride.', 'error');
+  }
+}
+
 async function triggerSos() {
   try {
     const loc = state.activeJourney?.lastLocation || state.gps.lastCoords || {
@@ -515,6 +737,8 @@ async function triggerSos() {
         userName: state.user?.name || 'Priya Sharma',
         location: loc,
         contacts: state.contacts,
+        rideProvider: state.activeJourney?.rideProvider,
+        vehicleNumber: state.activeJourney?.vehicleNumber,
       }),
     });
     if (state.activeJourney) {
@@ -874,14 +1098,74 @@ function bindEvents() {
   });
 
   // Escape & backdrop dismiss for modals (except mandatory deviation confirm)
-  ['modal-auth', 'modal-sos-result', 'modal-install-app'].forEach((id) => {
+  ['modal-auth', 'modal-sos-result', 'modal-install-app', 'modal-ride-vehicle'].forEach((id) => {
     $(id)?.addEventListener('click', (e) => {
       if (e.target === $(id)) $(id).classList.add('hidden');
     });
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      ['modal-auth', 'modal-sos-result', 'modal-install-app'].forEach((id) => $(id)?.classList.add('hidden'));
+      ['modal-auth', 'modal-sos-result', 'modal-install-app', 'modal-ride-vehicle'].forEach((id) =>
+        $(id)?.classList.add('hidden')
+      );
+    }
+  });
+
+  // Quick Safe Ride buttons (Rapido, Ola, Uber) & Vehicle modal
+  document.querySelectorAll('.ride-provider-btn[data-ride-provider]').forEach((btn) => {
+    btn.addEventListener('click', () => launchQuickSafeRide(btn.dataset.rideProvider));
+  });
+
+  $('quick-ride-dest')?.addEventListener('input', () => {
+    state.quickRidePlace = null;
+  });
+
+  $('btn-edit-ride-vehicle')?.addEventListener('click', () => {
+    if (!state.activeJourney) return;
+    const prov = state.activeJourney.rideProvider || 'Ride';
+    const url = buildRideRedirectUrl(
+      prov.toLowerCase(),
+      state.activeJourney.origin || { lat: 12.9784, lng: 77.6408 },
+      state.activeJourney.destination || { lat: 12.9756, lng: 77.6066, label: 'Drop Location' }
+    );
+    openRideVehicleModal(prov, url, Boolean(state.wakeLock));
+  });
+
+  $('btn-skip-ride-vehicle')?.addEventListener('click', () => {
+    $('modal-ride-vehicle')?.classList.add('hidden');
+  });
+
+  $('form-ride-vehicle')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const vehicleNumber = $('ride-vehicle-input')?.value.trim().toUpperCase();
+    if (!vehicleNumber) return;
+    try {
+      if (state.activeJourney) {
+        const res = await apiRequest(`/api/journeys/${state.activeJourney.id}/vehicle`, {
+          method: 'POST',
+          body: JSON.stringify({
+            vehicleNumber,
+            rideProvider: state.activeJourney.rideProvider,
+          }),
+        });
+        if (res.journey) {
+          state.activeJourney = res.journey;
+        } else {
+          state.activeJourney.vehicleNumber = vehicleNumber;
+        }
+      }
+      renderDashboard();
+      $('modal-ride-vehicle')?.classList.add('hidden');
+      showToast(`Vehicle ${vehicleNumber} saved! Included in parent WhatsApp alerts.`, 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
+  // Re-acquire Screen Wake Lock when tab becomes visible during an active journey
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state.activeJourney && state.activeJourney.status !== 'completed') {
+      acquireWakeLock();
     }
   });
 
@@ -907,7 +1191,9 @@ function bindEvents() {
     const lat = loc?.lat ?? 12.9784;
     const lng = loc?.lng ?? 77.6408;
     const mapUrl = `https://maps.google.com/?q=${lat},${lng}`;
-    const msg = `SHEGUARD Live Location Update: ${state.gps.lastAddress || 'Current GPS'} (${lat}, ${lng}) Track here: ${mapUrl}`;
+    const veh = state.activeJourney?.vehicleNumber ? ` Vehicle: ${state.activeJourney.vehicleNumber}` : '';
+    const prov = state.activeJourney?.rideProvider ? ` (${state.activeJourney.rideProvider})` : '';
+    const msg = `SHEGUARD Live Location Update${prov}:${veh} ${state.gps.lastAddress || 'Current GPS'} (${lat}, ${lng}) Track here: ${mapUrl}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
   });
 
@@ -958,6 +1244,7 @@ function bindEvents() {
     if (!state.activeJourney) return showToast('No active journey running.', 'info');
     await apiRequest(`/api/journeys/${state.activeJourney.id}/stop`, { method: 'POST' });
     stopGpsWatch();
+    await releaseWakeLock();
     clearInterval(state.durationTimerId);
     state.activeJourney = null;
     state.lastAutoWhatsappAlert = null;

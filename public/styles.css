@@ -1004,6 +1004,217 @@ section[id],
   animation: pulseRadar 1.6s infinite;
 }
 
+/* =========================================================
+   QUICK SAFE RIDE SECTION (#070B14 / #111827, #10B981 & #2DD4BF)
+   ========================================================= */
+.quick-ride-card {
+  margin-bottom: 28px;
+  padding: 24px;
+  border-radius: 16px;
+  background: radial-gradient(circle at 92% 14%, rgba(45, 212, 191, 0.14), transparent 46%),
+              radial-gradient(circle at 8% 88%, rgba(16, 185, 129, 0.12), transparent 45%),
+              linear-gradient(145deg, #070B14 0%, #111827 100%);
+  border: 1px solid rgba(45, 212, 191, 0.25);
+  color: #FFFFFF;
+  box-shadow: 0 22px 46px rgba(7, 11, 20, 0.22);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.quick-ride-card:hover {
+  border-color: rgba(45, 212, 191, 0.55);
+  box-shadow: 0 24px 54px rgba(16, 185, 129, 0.16), 0 0 0 1px rgba(45, 212, 191, 0.2);
+}
+
+.quick-ride-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.quick-ride-head h3 {
+  font-size: 1.38rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin-top: 8px;
+  color: #FFFFFF;
+}
+
+.quick-ride-sub {
+  margin-top: 5px;
+  font-size: 0.9rem;
+  color: #9CA3AF;
+  max-width: 580px;
+  line-height: 1.5;
+}
+
+.ride-teal-pill {
+  display: inline-block;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(45, 212, 191, 0.35);
+  color: #2DD4BF;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.quick-ride-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ride-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.9);
+  border: 1px solid rgba(45, 212, 191, 0.28);
+  color: #2DD4BF;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.ride-status-pill.armed {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: #10B981;
+  color: #34D399;
+}
+
+.ride-vehicle-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(45, 212, 191, 0.45);
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.quick-ride-controls {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.quick-ride-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #070B14;
+  border: 1px solid rgba(45, 212, 191, 0.28);
+  border-radius: 12px;
+  padding: 0 14px;
+  min-height: 52px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.quick-ride-input-wrap:focus-within {
+  border-color: #10B981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+}
+
+.quick-ride-input-wrap input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.quick-ride-input-wrap input::placeholder {
+  color: #6B7280;
+}
+
+.quick-ride-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.ride-provider-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #0B1120;
+  border: 1px solid rgba(45, 212, 191, 0.25);
+  color: #FFFFFF;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.ride-provider-btn:hover {
+  transform: translateY(-2px);
+  background: rgba(16, 185, 129, 0.14);
+  border-color: #2DD4BF;
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.3), inset 0 0 0 1px rgba(45, 212, 191, 0.25);
+}
+
+.ride-provider-btn span:not(.ride-provider-dot) {
+  font-size: 0.94rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.ride-provider-btn small {
+  font-size: 0.7rem;
+  color: #2DD4BF;
+  font-weight: 600;
+}
+
+.ride-provider-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-bottom: 2px;
+}
+
+.ride-provider-dot.rapido { background: #FACC15; }
+.ride-provider-dot.ola { background: #10B981; }
+.ride-provider-dot.uber { background: #2DD4BF; }
+
+.ride-vehicle-modal {
+  background: linear-gradient(145deg, #070B14 0%, #111827 100%);
+  border-color: rgba(45, 212, 191, 0.35);
+}
+
+@media (max-width: 960px) {
+  .quick-ride-controls {
+    grid-template-columns: 1fr;
+  }
+  .quick-ride-input-wrap input {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .quick-ride-card {
+    padding: 18px;
+  }
+  .quick-ride-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
 .banner-check-row { display: flex; align-items: center; gap: 12px; font-size: 0.9rem; font-weight: 600; }
 
 .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
