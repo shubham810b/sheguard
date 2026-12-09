@@ -423,7 +423,7 @@ export function renderRouteMap(containerEl, state) {
       layers.polyline = new window.google.maps.Polyline({
         path: routePath,
         geodesic: true,
-        strokeColor: '#1EC86D',
+        strokeColor: '#2563EB',
         strokeOpacity: 0.95,
         strokeWeight: 6,
         map,
@@ -519,7 +519,7 @@ export function renderRouteMap(containerEl, state) {
 
     if (routePath.length >= 2) {
       const latlngs = routePath.map((p) => [p.lat, p.lng]);
-      window.L.polyline(latlngs, { color: '#1EC86D', weight: 6, opacity: 0.92 }).addTo(group);
+      window.L.polyline(latlngs, { color: '#2563EB', weight: 6, opacity: 0.92 }).addTo(group);
       boundsPts.push(...latlngs);
     }
 

@@ -8,6 +8,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>SANKET — Your Journey. Your Safety. Your Control.</title>
+  <link rel="preload" as="video" href="./assets/animation.mp4" type="video/mp4" />
+  <link rel="preload" as="image" href="./assets/hero-poster.jpg" fetchpriority="high" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -29,9 +31,9 @@
       <a href="#top" class="hr-brand">
         <span class="hr-brand-logo" aria-hidden="true">
           <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
-            <rect width="36" height="36" rx="9" fill="#0B1220" stroke="#2DD4BF" stroke-opacity="0.45"/>
-            <path d="M18 5.5L8.5 9.8V17.4C8.5 23.9 12.7 29.1 18 30.8C23.3 29.1 27.5 23.9 27.5 17.4V9.8L18 5.5Z" stroke="#10B981" stroke-width="2" fill="rgba(16,185,129,0.16)"/>
-            <path d="M18 11C15.5 11 13.5 13 13.5 15.5C13.5 19 18 23.5 18 23.5C18 23.5 22.5 19 22.5 15.5C22.5 13 20.5 11 18 11Z" fill="#2DD4BF"/>
+            <rect width="36" height="36" rx="9" fill="#0B1220" stroke="#5CA2FF" stroke-opacity="0.5"/>
+            <path d="M18 5.5L8.5 9.8V17.4C8.5 23.9 12.7 29.1 18 30.8C23.3 29.1 27.5 23.9 27.5 17.4V9.8L18 5.5Z" stroke="#FACC15" stroke-width="2" fill="rgba(250,204,21,0.16)"/>
+            <path d="M18 11C15.5 11 13.5 13 13.5 15.5C13.5 19 18 23.5 18 23.5C18 23.5 22.5 19 22.5 15.5C22.5 13 20.5 11 18 11Z" fill="#5CA2FF"/>
             <circle cx="18" cy="15.3" r="1.8" fill="#070B14"/>
           </svg>
         </span>
@@ -47,7 +49,7 @@
       </nav>
 
       <div class="hr-nav-actions">
-        <button type="button" class="hr-btn-outline btn-install-app" style="border-color:rgba(30,200,109,0.5);color:#2FE082;">Install App</button>
+        <button type="button" class="hr-btn-outline btn-install-app" style="border-color:rgba(92,162,255,0.55);color:#93C5FD;">Install App</button>
         <button type="button" id="btn-mini-sos" class="hr-btn-coral">SOS</button>
         <button type="button" id="btn-open-auth" class="hr-btn-outline">Login</button>
         <div id="user-chip" class="user-chip hidden">
@@ -59,46 +61,78 @@
   </header>
 
   <!-- =========================================================
-       SECTION 1: HOME HERO (WEBSITE 1ST SCREEN)
+       SECTION 1: HOME HERO (SCROLL-DRIVEN WOMEN SAFETY SHOWCASE)
        ========================================================= -->
-  <section id="top" class="hr-hero website-only">
-    <div class="hr-hero-glow" aria-hidden="true"></div>
-    <div class="hr-container hr-hero-inner">
-      <h1 class="hr-hero-title">
-        The future<br />
-        of personal safety<br />
-        is
-        <span class="hr-inline-icon shield" aria-hidden="true">
-          <svg viewBox="0 0 40 40" width="44" height="44" fill="none">
-            <path d="M20 4L6 10v10c0 9 6 16.5 14 19 8-2.5 14-10 14-19V10L20 4z" stroke="#1EC86D" stroke-width="2.4" fill="rgba(30,200,109,0.12)"/>
-            <path d="M14.5 20.5l3.8 3.8 7.5-7.8" stroke="#1EC86D" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </span>
-        <span class="hr-word-bright">live</span>
-        <span class="hr-plus">+</span>
-        <span class="hr-inline-icon spark" aria-hidden="true">
-          <svg viewBox="0 0 40 40" width="42" height="42" fill="none">
-            <path d="M20 4l4 11.5L35 20l-11 4.5L20 36l-4-11.5L5 20l11-4.5L20 4z" fill="url(#emeraldSpark)"/>
-            <defs>
-              <linearGradient id="emeraldSpark" x1="5" y1="4" x2="35" y2="36" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#34D399"/>
-                <stop offset="1" stop-color="#059669"/>
-              </linearGradient>
-            </defs>
-          </svg>
-        </span>
-        <span class="hr-word-bright">protected</span>
-      </h1>
+  <section id="top" class="hr-hero hr-hero-scroll website-only" aria-label="SANKET Women Safety Hero">
+    <div id="hero-sticky-stage" class="hr-hero-sticky">
+      <video
+        id="hero-scroll-video"
+        src="./assets/animation.mp4"
+        poster="./assets/hero-poster.jpg"
+        muted
+        playsinline
+        preload="auto"
+        aria-hidden="true"
+      ></video>
 
-      <p class="hr-hero-sub">
-        Your Journey. Your Safety. Your Control. Track your planned trip live and automatically alert trusted contacts via WhatsApp &amp; SIM SMS on unexpected detours.
-      </p>
+      <div class="hr-hero-scrim" aria-hidden="true"></div>
+      <div class="hr-hero-glow" aria-hidden="true"></div>
 
-      <div class="hr-hero-ctas">
-        <a href="#sec-start-journey" class="hr-btn-emerald lg">Start Your Journey →</a>
-        <a href="#sec-live-tracking" class="hr-btn-hero-outline">Open Deviation</a>
-        <button type="button" class="hr-btn-hero-outline btn-install-app">Install App</button>
-        <button type="button" id="btn-hero-sos-home" class="hr-btn-coral lg">Emergency SOS</button>
+      <!-- Playback Control -->
+      <div class="hero-hud-controls" role="toolbar" aria-label="Hero animation controls">
+        <button
+          id="hero-toggle-play"
+          class="hero-hud-btn"
+          type="button"
+          aria-label="Auto-scroll hero animation"
+          aria-pressed="false"
+          title="Auto-scroll (Space)"
+        >
+          <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.5v13l10-6.5-10-6.5z" />
+          </svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M7 5h3.5v14H7V5zm6.5 0H17v14h-3.5V5z" />
+          </svg>
+          <span class="hero-hud-label">Play</span>
+        </button>
+      </div>
+
+      <!-- Clean Women Safety Hero Foreground -->
+      <div class="hr-container hr-hero-inner">
+        <div class="hr-hero-content">
+          <div class="hero-safety-badge">
+            <span class="hero-badge-dot" aria-hidden="true"></span>
+            <span>SANKET · WOMEN SAFETY</span>
+          </div>
+
+          <h1 class="hr-hero-title">
+            Every journey,<br />
+            <span class="hero-title-gold">fearlessly</span>
+            <span class="hr-word-bright">protected</span>
+          </h1>
+
+          <p class="hr-hero-sub">
+            Live GPS route protection with instant WhatsApp &amp; SIM SMS alerts when every step matters.
+          </p>
+
+          <div class="hr-hero-ctas">
+            <a href="#sec-start-journey" class="hr-btn-gold lg">Start Your Journey →</a>
+            <button type="button" id="btn-hero-sos-home" class="hr-btn-coral lg">Emergency SOS</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scroll Cue & Progress Bar (from video.html) -->
+      <button id="hero-scroll-cue" class="hero-scroll-cue" type="button" aria-label="Scroll down to animate">
+        <span class="hero-scroll-cue-mouse" aria-hidden="true">
+          <span class="hero-scroll-cue-wheel"></span>
+        </span>
+        <span class="hero-scroll-cue-text">Scroll</span>
+      </button>
+
+      <div class="hero-progress-track" aria-hidden="true">
+        <div id="hero-progress-fill" class="hero-progress-fill"></div>
       </div>
     </div>
   </section>
@@ -117,7 +151,7 @@
       <div class="status-cards-row" style="margin-bottom:28px;">
         <div class="hr-float-box status-card" id="card-current-location" style="cursor:pointer;">
           <div class="status-icon emerald-soft">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="#1EC86D"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#5CA2FF"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>
           </div>
           <div>
             <span class="card-label">Current Location (Click to Refresh GPS)</span>
@@ -127,7 +161,7 @@
 
         <div class="hr-float-box status-card app-card-tap" data-go-tab="sec-live-tracking">
           <div class="status-icon emerald-soft">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="#1EC86D"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.06 13.54L7.4 12l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41-5.64 5.66z"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#FACC15"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.06 13.54L7.4 12l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41-5.64 5.66z"/></svg>
           </div>
           <div>
             <span class="card-label">Journey Status (Tap Monitor)</span>
@@ -137,7 +171,7 @@
 
         <div class="hr-float-box status-card app-card-tap" data-go-tab="sec-settings">
           <div class="status-icon emerald-soft">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1EC86D" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5CA2FF" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
           </div>
           <div>
             <span class="card-label">Deviation Threshold (Settings)</span>
@@ -164,7 +198,7 @@
 
         <div class="quick-ride-controls">
           <div class="quick-ride-input-wrap">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2DD4BF" stroke-width="2" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5CA2FF" stroke-width="2" aria-hidden="true">
               <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
             </svg>
             <input
@@ -302,7 +336,7 @@
           <div class="route-inputs-stack" style="margin-bottom:18px;">
             <div class="route-field-card">
               <span class="route-field-icon">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#1EC86D" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#5CA2FF" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
               </span>
               <div class="route-field-body">
                 <small>From</small>
@@ -540,9 +574,9 @@
           <div class="hr-brand">
             <span class="hr-brand-logo" aria-hidden="true">
               <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
-                <rect width="36" height="36" rx="9" fill="#0B1220" stroke="#2DD4BF" stroke-opacity="0.45"/>
-                <path d="M18 5.5L8.5 9.8V17.4C8.5 23.9 12.7 29.1 18 30.8C23.3 29.1 27.5 23.9 27.5 17.4V9.8L18 5.5Z" stroke="#10B981" stroke-width="2" fill="rgba(16,185,129,0.16)"/>
-                <path d="M18 11C15.5 11 13.5 13 13.5 15.5C13.5 19 18 23.5 18 23.5C18 23.5 22.5 19 22.5 15.5C22.5 13 20.5 11 18 11Z" fill="#2DD4BF"/>
+                <rect width="36" height="36" rx="9" fill="#0B1220" stroke="#5CA2FF" stroke-opacity="0.5"/>
+                <path d="M18 5.5L8.5 9.8V17.4C8.5 23.9 12.7 29.1 18 30.8C23.3 29.1 27.5 23.9 27.5 17.4V9.8L18 5.5Z" stroke="#FACC15" stroke-width="2" fill="rgba(250,204,21,0.16)"/>
+                <path d="M18 11C15.5 11 13.5 13 13.5 15.5C13.5 19 18 23.5 18 23.5C18 23.5 22.5 19 22.5 15.5C22.5 13 20.5 11 18 11Z" fill="#5CA2FF"/>
                 <circle cx="18" cy="15.3" r="1.8" fill="#070B14"/>
               </svg>
             </span>
@@ -571,7 +605,10 @@
           <h4>Quick Actions</h4>
           <button type="button" id="btn-footer-sos" class="footer-link-btn">Trigger Emergency SOS</button>
           <button type="button" class="footer-link-btn btn-install-app">Install App</button>
-          <a href="https://github.com/shubham810b/sheguard" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          <div class="footer-github-row">
+            <a href="https://github.com/shubham810b/sheguard" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            <span class="footer-shubham-badge"><span class="footer-shubham-text">Shubham</span></span>
+          </div>
         </div>
       </div>
 
@@ -673,7 +710,7 @@
 
   <div id="modal-install-app" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card dark-modal">
-      <span class="modal-tag warning" style="background:rgba(30,200,109,0.18);color:#2FE082;">Install SANKET App</span>
+      <span class="modal-tag warning" style="background:rgba(92,162,255,0.18);color:#93C5FD;">Install SANKET App</span>
       <h3>Add SANKET to Your Device</h3>
       <p id="install-modal-desc" class="dash-subtitle" style="margin:8px 0 14px;">
         Install SANKET as a standalone app for quick 1-tap launch and SOS access.
@@ -704,12 +741,12 @@
         Once you board your <strong id="ride-vehicle-provider-name">ride</strong>, enter the vehicle number so it is automatically included in parent WhatsApp &amp; SOS alerts.
       </p>
 
-      <a id="ride-open-link-fallback" href="#" target="_blank" rel="noopener noreferrer" class="btn-dark-sm" style="display:inline-flex;align-items:center;justify-content:center;width:100%;margin-bottom:14px;border-color:rgba(45,212,191,0.45);color:#2DD4BF;">
+      <a id="ride-open-link-fallback" href="#" target="_blank" rel="noopener noreferrer" class="btn-dark-sm" style="display:inline-flex;align-items:center;justify-content:center;width:100%;margin-bottom:14px;border-color:rgba(92,162,255,0.5);color:#93C5FD;">
         Open Ride Booking Link ↗
       </a>
 
       <form id="form-ride-vehicle" class="auth-form">
-        <div class="dark-input-wrap" style="border-color:rgba(16,185,129,0.45);">
+        <div class="dark-input-wrap" style="border-color:rgba(245,194,107,0.48);">
           <input
             type="text"
             id="ride-vehicle-input"
@@ -750,6 +787,7 @@
     </button>
   </nav>
 
+  <script defer src="./js/heroScroll.js"></script>
   <script type="module" src="./js/app.js"></script>
 </body>
 </html>

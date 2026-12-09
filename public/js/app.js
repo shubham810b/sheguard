@@ -304,7 +304,7 @@ function renderLiveTracking() {
     $('live-normal-text').textContent = 'Start a journey in Plan Journey to monitor live GPS and route deviation.';
     if (iconEl) {
       iconEl.textContent = '✓';
-      iconEl.style.background = '#1EC86D';
+      iconEl.style.background = '#FACC15';
     }
     waLink?.classList.add('hidden');
     smsLink?.classList.add('hidden');
@@ -355,7 +355,7 @@ function renderLiveTracking() {
     $('live-normal-text').textContent = `Route is normal (${liveLat.toFixed(4)}, ${liveLng.toFixed(4)} · within ${thresholdM}m)`;
     if (iconEl) {
       iconEl.textContent = '✓';
-      iconEl.style.background = '#1EC86D';
+      iconEl.style.background = '#FACC15';
     }
     if (waLink) {
       waLink.href = liveWaHref;
@@ -769,7 +769,7 @@ async function launchQuickSafeRide(provider) {
     if (rideTab) {
       try {
         rideTab.document.write(
-          `<!doctype html><title>Opening ${providerLabel}...</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#070B14;color:#2DD4BF;font-family:system-ui,sans-serif;text-align:center;"><div><h2>Launching ${providerLabel}...</h2><p style="color:#9CA3AF;">SANKET Live Route Guard &amp; Wake Lock armed.</p></div></body>`
+          `<!doctype html><title>Opening ${providerLabel}...</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#070B14;color:#FACC15;font-family:system-ui,sans-serif;text-align:center;"><div><h2 style="color:#5CA2FF;">Launching ${providerLabel}...</h2><p style="color:#F5C26B;">SANKET Live Route Guard &amp; Wake Lock armed.</p></div></body>`
         );
       } catch {}
     }

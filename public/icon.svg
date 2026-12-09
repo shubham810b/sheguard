@@ -5,18 +5,18 @@
       <stop offset="100%" stop-color="#111827"/>
     </linearGradient>
     <linearGradient id="shieldGrad" x1="120" y1="72" x2="392" y2="440" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2DD4BF"/>
-      <stop offset="100%" stop-color="#10B981"/>
+      <stop offset="0%" stop-color="#FACC15"/>
+      <stop offset="100%" stop-color="#5CA2FF"/>
     </linearGradient>
     <linearGradient id="innerGrad" x1="160" y1="120" x2="352" y2="390" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.22"/>
-      <stop offset="100%" stop-color="#10B981" stop-opacity="0.08"/>
+      <stop offset="0%" stop-color="#FACC15" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#5CA2FF" stop-opacity="0.1"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="116" fill="url(#bgGrad)"/>
-  <circle cx="256" cy="256" r="196" stroke="#2DD4BF" stroke-opacity="0.16" stroke-width="4" stroke-dasharray="14 10"/>
+  <circle cx="256" cy="256" r="196" stroke="#5CA2FF" stroke-opacity="0.2" stroke-width="4" stroke-dasharray="14 10"/>
   <path d="M256 76L114 138V248C114 342 175 416 256 440C337 416 398 342 398 248V138L256 76Z" fill="url(#innerGrad)" stroke="url(#shieldGrad)" stroke-width="18" stroke-linejoin="round"/>
   <path d="M256 154C217 154 186 185 186 224C186 276 256 346 256 346C256 346 326 276 326 224C326 185 295 154 256 154Z" fill="url(#shieldGrad)"/>
   <circle cx="256" cy="222" r="28" fill="#070B14"/>
-  <circle cx="256" cy="222" r="12" fill="#2DD4BF"/>
+  <circle cx="256" cy="222" r="12" fill="#FACC15"/>
 </svg>
