@@ -91,7 +91,7 @@
       </h1>
 
       <p class="hr-hero-sub">
-        Your Journey. Your Safety. Your Control. Monitor your planned route live, detect deviations beyond 100 meters, and automatically alert trusted contacts on WhatsApp &amp; SMS.
+        Your Journey. Your Safety. Your Control. Track your planned trip live and automatically alert trusted contacts via WhatsApp &amp; SIM SMS on unexpected detours.
       </p>
 
       <div class="hr-hero-ctas">
@@ -110,7 +110,7 @@
     <div class="hr-container">
       <div class="hr-section-head" style="margin-bottom:32px;">
         <h2><span id="dash-greeting">Hello, Priya!</span> <span class="text-emerald">Safety Overview</span></h2>
-        <p>Live status, 100m deviation radar, and one-tap controls working directly inside the website.</p>
+        <p>Live trip status, Quick Safe Ride launcher, and one-tap emergency controls.</p>
       </div>
 
       <!-- 3 Status Cards -->
@@ -130,7 +130,7 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="#1EC86D"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.06 13.54L7.4 12l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41-5.64 5.66z"/></svg>
           </div>
           <div>
-            <span class="card-label">Journey Status (Tap Live)</span>
+            <span class="card-label">Journey Status (Tap Monitor)</span>
             <strong id="dash-journey-status" class="card-value emerald-text">Not Started</strong>
           </div>
         </div>
@@ -140,20 +140,20 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1EC86D" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
           </div>
           <div>
-            <span class="card-label">Deviation Radar (Settings)</span>
-            <strong id="dash-radar-val" class="card-value">100m · Auto WhatsApp</strong>
+            <span class="card-label">Deviation Threshold (Settings)</span>
+            <strong id="dash-radar-val" class="card-value">100m · Auto Alert</strong>
           </div>
         </div>
       </div>
 
-      <!-- Quick Safe Ride (Below Deviation Radar Card) -->
+      <!-- Quick Safe Ride (Below Deviation Card) -->
       <section id="sec-quick-safe-ride" class="quick-ride-card" aria-labelledby="quick-ride-heading">
         <div class="quick-ride-head">
           <div>
             <span class="ride-teal-pill">Safe Ride Guard</span>
             <h3 id="quick-ride-heading">Quick Safe Ride</h3>
             <p class="quick-ride-sub">
-              Auto-arms live 100m route radar, GPS tracking &amp; Screen Wake Lock before opening Rapido, Ola, or Uber.
+              Auto-arms live route tracking &amp; Screen Wake Lock before opening Rapido, Ola, or Uber.
             </p>
           </div>
           <div class="quick-ride-badges">
@@ -201,16 +201,16 @@
           <div class="hr-bento-copy">
             <span class="emerald-pill" style="display:inline-block;margin-bottom:10px;">Live Route Guard</span>
             <h3>Start Your Journey</h3>
-            <p>Plan your corridor on live maps, track real-time GPS, and notify loved ones automatically on &gt;100m path changes.</p>
+            <p>Plan your corridor on live maps, track real-time GPS, and notify loved ones automatically if your path shifts.</p>
             <a href="#sec-start-journey" class="hr-btn-emerald" style="display:inline-block;">Plan &amp; Start Journey →</a>
           </div>
           <div class="hr-bento-visual">
             <div class="mini-code-card">
               <div class="mini-code-head">
-                <span>Corridor Monitor</span>
+                <span>Route Protection</span>
                 <span class="emerald-pill">Armed</span>
               </div>
-              <div class="mini-route-bar"><span>Threshold</span><strong>100m</strong></div>
+              <div class="mini-route-bar"><span>Alerts</span><strong>WhatsApp + SMS</strong></div>
               <div class="mini-progress"><div style="width:100%"></div></div>
             </div>
           </div>
@@ -244,7 +244,7 @@
     <div class="hr-container">
       <div class="hr-section-head dark-head website-only" style="margin-bottom:26px;">
         <h2>Live <span class="text-emerald">SHEGUARD App</span></h2>
-        <p style="color:#9CA3AF;">Switch tabs below to plan routes, monitor live 100m deviation radar, manage contacts, and configure safety rules directly in app mode.</p>
+        <p style="color:#9CA3AF;">Switch tabs below to plan routes, monitor route deviation, manage contacts, and configure safety settings.</p>
       </div>
 
       <div class="app-window-frame" id="app-window-frame">
@@ -253,7 +253,7 @@
           <div class="app-window-title">
             <span class="green-dot"></span>
             <strong>SHEGUARD App v1.0</strong>
-            <span class="emerald-pill">100m Radar Armed</span>
+            <span class="emerald-pill">Live Guard</span>
           </div>
           <div class="app-window-controls">
             <button type="button" id="btn-toggle-app-fullscreen" class="btn-dark-sm">⛶ Full App</button>
@@ -284,7 +284,7 @@
           <div class="app-band-head">
             <div>
               <h3>Plan Your <span class="text-emerald">Journey</span></h3>
-              <p class="hr-dark-sub" style="margin-bottom:0;">Search start &amp; destination, preview the route, and start live 100m monitoring.</p>
+              <p class="hr-dark-sub" style="margin-bottom:0;">Search start &amp; destination, preview the route, and start live trip protection.</p>
             </div>
             <button type="button" id="btn-detect-gps" class="hr-btn-outline">Use Current GPS</button>
           </div>
@@ -373,7 +373,7 @@
                 <button type="button" id="btn-live-sim-walk" class="hr-btn-outline">Move Along Route</button>
                 <button type="button" id="btn-live-share-wa" class="hr-btn-outline">WhatsApp Share</button>
                 <button type="button" id="btn-live-share-sms" class="hr-btn-outline">SIM SMS Share</button>
-                <button type="button" id="btn-live-sim-deviate" class="hr-btn-outline">Test &gt;100m Deviation</button>
+                <button type="button" id="btn-live-sim-deviate" class="hr-btn-outline">Test Deviation</button>
                 <button type="button" id="btn-stop-journey" class="hr-btn-coral lg">|| Stop Journey</button>
               </div>
             </div>
@@ -396,7 +396,7 @@
           <div class="app-band-head">
             <div>
               <h3>Emergency <span class="text-emerald">Contacts</span></h3>
-              <p class="hr-dark-sub" style="margin-bottom:0;">Add trusted people who automatically receive WhatsApp &amp; SMS alerts on SOS or &gt;100m path change.</p>
+              <p class="hr-dark-sub" style="margin-bottom:0;">Add trusted people who automatically receive WhatsApp &amp; SIM SMS alerts on SOS or unexpected detours.</p>
             </div>
             <button type="button" id="btn-add-contact" class="hr-btn-emerald">+ Add Contact</button>
           </div>
@@ -522,11 +522,11 @@
             </form>
 
             <div class="hr-float-box settings-card">
-              <h3>Demo 100m Deviation Test</h3>
-              <p class="hr-dark-sub" style="margin-bottom:10px;">Test GPS steps and &gt;100m deviation alerts during an active journey.</p>
+              <h3>Demo Route &amp; Deviation Test</h3>
+              <p class="hr-dark-sub" style="margin-bottom:10px;">Test GPS steps and off-route deviation alerts during an active journey.</p>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button type="button" id="btn-sim-step" class="btn-dark-sm">Step On-Route</button>
-                <button type="button" id="btn-sim-deviate" class="btn-dark-sm">Simulate &gt;100m Deviation</button>
+                <button type="button" id="btn-sim-deviate" class="btn-dark-sm">Simulate Deviation</button>
                 <button type="button" id="btn-sim-return" class="btn-dark-sm">Return to Route</button>
               </div>
             </div>
@@ -537,7 +537,7 @@
   </section>
 
   <!-- =========================================================
-       EXPANDED FOOTER (WEBSITE ONLY)
+       COMPACT FOOTER (WEBSITE ONLY)
        ========================================================= -->
   <footer class="hr-footer website-only">
     <div class="hr-container">
@@ -545,48 +545,45 @@
         <div class="hr-footer-brand-col">
           <div class="hr-brand">
             <span class="hr-brand-logo" aria-hidden="true">
-              <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
+              <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
                 <rect width="36" height="36" rx="9" fill="#0B1220" stroke="#2DD4BF" stroke-opacity="0.45"/>
                 <path d="M18 5.5L8.5 9.8V17.4C8.5 23.9 12.7 29.1 18 30.8C23.3 29.1 27.5 23.9 27.5 17.4V9.8L18 5.5Z" stroke="#10B981" stroke-width="2" fill="rgba(16,185,129,0.16)"/>
                 <path d="M18 11C15.5 11 13.5 13 13.5 15.5C13.5 19 18 23.5 18 23.5C18 23.5 22.5 19 22.5 15.5C22.5 13 20.5 11 18 11Z" fill="#2DD4BF"/>
                 <circle cx="18" cy="15.3" r="1.8" fill="#070B14"/>
               </svg>
             </span>
-            <span class="hr-brand-text" style="font-size:1.35rem;">SHEGUARD</span>
+            <span class="hr-brand-text" style="font-size:1.18rem;">SHEGUARD</span>
           </div>
           <p class="hr-footer-desc">
-            Your Journey. Your Safety. Your Control. Real-time route tracking, 100-meter off-route deviation alerts, and instant WhatsApp &amp; SMS emergency dispatch.
+            Your Journey. Your Safety. Your Control. Live trip monitoring with WhatsApp &amp; SIM SMS alerts.
           </p>
-          <button type="button" class="hr-btn-emerald btn-install-app" style="margin-top:14px;">Install SHEGUARD App</button>
         </div>
 
         <div class="hr-footer-col">
           <h4>Platform</h4>
           <a href="#top">Home</a>
-          <a href="#sec-dashboard">Safety Overview</a>
-          <a href="#sec-start-journey">Start Journey</a>
-          <a href="#sec-live-tracking">Live Tracking</a>
+          <a href="#sec-start-journey">Plan Journey</a>
+          <a href="#sec-live-tracking">Deviation Monitor</a>
         </div>
 
         <div class="hr-footer-col">
           <h4>Safety Tools</h4>
           <a href="#sec-contacts">Emergency Contacts</a>
-          <a href="#sec-history">Journey History</a>
-          <a href="#sec-settings">100m Deviation Settings</a>
-          <a href="#sec-settings">Demo Route Simulation</a>
+          <a href="#sec-history">Trip History</a>
+          <a href="#sec-settings">Settings</a>
         </div>
 
         <div class="hr-footer-col">
           <h4>Quick Actions</h4>
           <button type="button" id="btn-footer-sos" class="footer-link-btn">Trigger Emergency SOS</button>
-          <button type="button" class="footer-link-btn btn-install-app">Install on Android / Desktop</button>
-          <a href="https://github.com/shubham810b/sheguard" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
+          <button type="button" class="footer-link-btn btn-install-app">Install App</button>
+          <a href="https://github.com/shubham810b/sheguard" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
         </div>
       </div>
 
       <div class="hr-footer-bottom">
-        <span>© 2026 SHEGUARD Safety Platform. All rights reserved.</span>
-        <span>Live 100m Route Protection · Auto WhatsApp &amp; SMS Alerts</span>
+        <span>© 2026 SHEGUARD Safety Platform</span>
+        <span>Live Route Protection · WhatsApp &amp; SIM SMS</span>
       </div>
     </div>
   </footer>
@@ -658,7 +655,7 @@
 
   <div id="modal-deviation" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card dark-modal">
-      <span class="modal-tag warning">Route Deviation Detected (&gt;100m)</span>
+      <span class="modal-tag warning">Route Deviation Detected</span>
       <h3>Are you safe?</h3>
       <p id="dev-modal-desc" class="dash-subtitle">Your GPS position is off the planned route. Confirm if this detour is intentional.</p>
       <div class="modal-countdown">Auto-alerting contacts in <strong id="dev-countdown-sec">30s</strong></div>
@@ -705,7 +702,7 @@
   <div id="modal-ride-vehicle" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card dark-modal ride-vehicle-modal">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-        <span class="ride-teal-pill" id="ride-vehicle-provider-badge">100m Radar &amp; Wake Lock Active</span>
+        <span class="ride-teal-pill" id="ride-vehicle-provider-badge">Live Route Guard Active</span>
         <span id="ride-wake-lock-badge" class="emerald-pill">Screen Wake Lock ON</span>
       </div>
       <h3>Enter Vehicle Number</h3>

@@ -539,14 +539,14 @@ section[id],
 .hr-footer {
   background: #05070A;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 64px 0 28px;
+  padding: 30px 0 18px;
 }
 
 .hr-footer-grid {
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr 1fr;
-  gap: 36px;
-  padding-bottom: 40px;
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  gap: 24px;
+  padding-bottom: 20px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -554,28 +554,28 @@ section[id],
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
+  gap: 10px;
 }
 
 .hr-footer-desc {
   color: #9CA3AF;
-  font-size: 0.9rem;
-  line-height: 1.6;
-  max-width: 340px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  max-width: 300px;
 }
 
 .hr-footer-col {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
+  gap: 7px;
 }
 
 .hr-footer-col h4 {
   color: #FFFFFF;
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   font-weight: 700;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .hr-footer-col a,
@@ -585,7 +585,7 @@ section[id],
   border: none;
   padding: 0;
   font-family: inherit;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   text-align: left;
   cursor: pointer;
   transition: color 0.15s ease;
@@ -601,10 +601,10 @@ section[id],
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 14px;
-  padding-top: 24px;
+  gap: 12px;
+  padding-top: 14px;
   color: #8B949E;
-  font-size: 0.84rem;
+  font-size: 0.8rem;
 }
 
 .hr-footer-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }

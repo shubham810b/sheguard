@@ -1,9 +1,23 @@
 const TOKEN_KEY = 'sheguard_auth_token';
 const USER_KEY = 'sheguard_auth_user';
 const STATIC_STORE_KEY = 'sheguard_static_db_v1';
+let memoryStaticDb = null;
+
+function safeSetItem(storage, key, val) {
+  try {
+    storage.setItem(key, val);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function getSavedToken() {
-  return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || '';
+  try {
+    return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
 }
 
 export function getSavedUser() {
@@ -18,34 +32,65 @@ export function getSavedUser() {
 export function saveSession(token, user, remember = true) {
   clearSession();
   const storage = remember ? localStorage : sessionStorage;
-  if (token) storage.setItem(TOKEN_KEY, token);
-  if (user) storage.setItem(USER_KEY, JSON.stringify(user));
+  if (token) safeSetItem(storage, TOKEN_KEY, token);
+  if (user) safeSetItem(storage, USER_KEY, JSON.stringify(user));
 }
 
 export function updateSavedUser(user) {
   if (!user) return;
-  if (localStorage.getItem(USER_KEY)) {
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
-  } else if (sessionStorage.getItem(USER_KEY)) {
-    sessionStorage.setItem(USER_KEY, JSON.stringify(user));
+  try {
+    if (localStorage.getItem(USER_KEY)) {
+      safeSetItem(localStorage, USER_KEY, JSON.stringify(user));
+    } else if (sessionStorage.getItem(USER_KEY)) {
+      safeSetItem(sessionStorage, USER_KEY, JSON.stringify(user));
+    }
+  } catch {
+    // Ignore storage access errors
   }
 }
 
 export function clearSession() {
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(USER_KEY);
-  sessionStorage.removeItem(TOKEN_KEY);
-  sessionStorage.removeItem(USER_KEY);
+  try {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(USER_KEY);
+  } catch {
+    // Ignore storage access errors
+  }
 }
 
 // =========================================================
 // STATIC FALLBACK ENGINE (FOR GITHUB PAGES / STATIC HOSTING)
 // =========================================================
+function compactStaticDb(db) {
+  if (!db) return db;
+  if (Array.isArray(db.journeys)) {
+    db.journeys = db.journeys.slice(0, 12).map((j) => {
+      if (j && j.status === 'completed' && Array.isArray(j.routePath) && j.routePath.length > 2) {
+        return {
+          ...j,
+          routePath: [j.routePath[0], j.routePath[j.routePath.length - 1]],
+        };
+      }
+      return j;
+    });
+  }
+  if (Array.isArray(db.notifications)) {
+    db.notifications = db.notifications.slice(0, 20);
+  }
+  return db;
+}
+
 function getStaticDb() {
   try {
     const raw = localStorage.getItem(STATIC_STORE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      memoryStaticDb = JSON.parse(raw);
+      return memoryStaticDb;
+    }
   } catch {}
+  if (memoryStaticDb) return memoryStaticDb;
 
   const seed = {
     user: {
@@ -68,7 +113,13 @@ function getStaticDb() {
       whatsapp: true,
       maxGpsAccuracyMeters: 80,
     },
-    googleMapsApiKey: localStorage.getItem('sheguard_static_gmaps_key') || '',
+    googleMapsApiKey: (() => {
+      try {
+        return localStorage.getItem('sheguard_static_gmaps_key') || '';
+      } catch {
+        return '';
+      }
+    })(),
     journeys: [],
     notifications: [
       {
@@ -81,12 +132,24 @@ function getStaticDb() {
     ],
     lastOtp: '482910',
   };
-  localStorage.setItem(STATIC_STORE_KEY, JSON.stringify(seed));
+  saveStaticDb(seed);
   return seed;
 }
 
 function saveStaticDb(db) {
-  localStorage.setItem(STATIC_STORE_KEY, JSON.stringify(db));
+  compactStaticDb(db);
+  memoryStaticDb = db;
+  if (safeSetItem(localStorage, STATIC_STORE_KEY, JSON.stringify(db))) {
+    return;
+  }
+  // If browser storage quota is exceeded (e.g., shared origin quota), aggressively trim history and retry cleanly
+  if (Array.isArray(db.journeys)) {
+    db.journeys = db.journeys.slice(0, 3);
+  }
+  if (Array.isArray(db.notifications)) {
+    db.notifications = db.notifications.slice(0, 5);
+  }
+  safeSetItem(localStorage, STATIC_STORE_KEY, JSON.stringify(db));
 }
 
 function toRad(d) {
@@ -190,7 +253,7 @@ async function handleStaticApi(path, options = {}) {
 
   if (cleanPath === '/api/config/google-maps' && method === 'POST') {
     db.googleMapsApiKey = String(body.apiKey || '').trim();
-    localStorage.setItem('sheguard_static_gmaps_key', db.googleMapsApiKey);
+    safeSetItem(localStorage, 'sheguard_static_gmaps_key', db.googleMapsApiKey);
     saveStaticDb(db);
     return { ok: true, configured: true, apiKey: db.googleMapsApiKey };
   }

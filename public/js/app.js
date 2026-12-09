@@ -228,7 +228,7 @@ function renderDashboard() {
     statusEl.textContent = labelMap[state.activeJourney.status] || 'Active';
 
     if (rideStatusPill) {
-      const wakeLabel = state.wakeLock ? 'Wake Lock ON' : '100m Radar ON';
+      const wakeLabel = state.wakeLock ? 'Wake Lock ON' : 'Route Guard ON';
       rideStatusPill.textContent = state.activeJourney.rideProvider
         ? `${state.activeJourney.rideProvider} · ${wakeLabel}`
         : wakeLabel;
@@ -512,14 +512,16 @@ async function pushLocationUpdate(lat, lng, accuracy = 12) {
       .filter((d) => d.channel?.includes('WhatsApp'))
       .map((d) => d.contactName)
       .join(', ');
+    const thresholdM = state.activeJourney?.alertSettings?.deviationThresholdMeters || 100;
     const msg =
       res.autoWhatsappAlert.mode === 'live'
-        ? `Path changed (>100m)! Automatic WhatsApp alert sent to ${names || 'added contacts'}.`
-        : `Deviation >100m! Tap "Open WhatsApp" in the alert popup to notify ${names || 'parents'} (Demo Mode).`;
+        ? `Route deviation (>${thresholdM}m)! Alert sent to ${names || 'added contacts'}.`
+        : `Route deviation (${res.distanceFromRouteMeters}m > ${thresholdM}m)! Tap Open WhatsApp / SIM SMS in the popup.`;
     showToast(msg, 'error');
     loadNotifications();
   } else if (res.status === 'deviation_detected') {
-    showToast(`Off-route (${res.distanceFromRouteMeters}m > 100m) — reading ${res.consecutiveDeviations}/${res.persistentCountRequired}.`, 'info');
+    const thresholdM = state.activeJourney?.alertSettings?.deviationThresholdMeters || 100;
+    showToast(`Off-route (${res.distanceFromRouteMeters}m > ${thresholdM}m) — reading ${res.consecutiveDeviations}/${res.persistentCountRequired}.`, 'info');
   } else if (res.status === 'on_track') {
     state.lastAutoWhatsappAlert = null;
   }
@@ -533,9 +535,10 @@ async function pushLocationUpdate(lat, lng, accuracy = 12) {
 }
 
 function openDeviationModal(dist) {
+  const thresholdM = state.activeJourney?.alertSettings?.deviationThresholdMeters || 100;
   state.deviationModal.open = true;
   state.deviationModal.secondsLeft = 30;
-  $('dev-modal-desc').textContent = `Your GPS position is ${dist}m away from the planned route (>100m). Confirm if this route change is intentional.`;
+  $('dev-modal-desc').textContent = `Your GPS position is ${dist}m away from the planned route (limit ${thresholdM}m). Confirm if this detour is intentional.`;
   $('dev-countdown-sec').textContent = '30s';
 
   const waContainer = $('dev-wa-quick-links');
@@ -701,7 +704,7 @@ function openRideVehicleModal(providerLabel, rideUrl, wakeAcquired) {
     $('ride-vehicle-provider-name').textContent = providerLabel;
   }
   if ($('ride-vehicle-provider-badge')) {
-    $('ride-vehicle-provider-badge').textContent = `${providerLabel} · 100m Radar Active`;
+    $('ride-vehicle-provider-badge').textContent = `${providerLabel} · Route Guard Active`;
   }
   if ($('ride-wake-lock-badge')) {
     $('ride-wake-lock-badge').textContent = wakeAcquired ? 'Screen Wake Lock ON' : 'Background Tracking ON';
@@ -736,7 +739,7 @@ async function launchQuickSafeRide(provider) {
     if (rideTab) {
       try {
         rideTab.document.write(
-          `<!doctype html><title>Opening ${providerLabel}...</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#070B14;color:#2DD4BF;font-family:system-ui,sans-serif;text-align:center;"><div><h2>Launching ${providerLabel}...</h2><p style="color:#9CA3AF;">SHEGUARD Live 100m Radar &amp; Wake Lock armed.</p></div></body>`
+          `<!doctype html><title>Opening ${providerLabel}...</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#070B14;color:#2DD4BF;font-family:system-ui,sans-serif;text-align:center;"><div><h2>Launching ${providerLabel}...</h2><p style="color:#9CA3AF;">SHEGUARD Live Route Guard &amp; Wake Lock armed.</p></div></body>`
         );
       } catch {}
     }
@@ -1349,7 +1352,7 @@ function bindEvents() {
       await acquireWakeLock();
       renderDashboard();
       renderLiveTracking();
-      showToast('Journey started! Live 100m tracking active.', 'success');
+      showToast('Journey started! Live tracking active.', 'success');
       switchAppTab('sec-live-tracking', false);
     } catch (err) {
       showToast(err.message, 'error');
