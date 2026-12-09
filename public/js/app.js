@@ -1632,6 +1632,22 @@ function bindEvents() {
       showToast('Open your browser menu (⋮ or Share) and select "Install app" / "Add to Home Screen".', 'info');
     }
   });
+
+  // Manual App & Cache Refresh (helpful in standalone installed PWA or after updates)
+  $('btn-refresh-app')?.addEventListener('click', async () => {
+    showToast('Refreshing SANKET...', 'info');
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        await reg?.update().catch(() => {});
+      }
+    } catch {}
+    window.location.reload();
+  });
 }
 
 async function bootstrap() {
@@ -1642,7 +1658,25 @@ async function bootstrap() {
   window.scrollTo(0, 0);
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let swReloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !swReloading) {
+        swReloading = true;
+        window.location.reload();
+      }
+    });
+    navigator.serviceWorker
+      .register('./sw.js?v=15', { updateViaCache: 'none' })
+      .then((reg) => {
+        reg.update().catch(() => {});
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            reg.update().catch(() => {});
+          }
+        });
+      })
+      .catch(() => {});
   }
 
   applyPwaInstallState();

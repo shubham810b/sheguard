@@ -1,10 +1,10 @@
-const CACHE_NAME = 'sanket-shell-v14';
+const CACHE_NAME = 'sanket-shell-v15';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css',
+  './styles.css?v=15',
   './js/heroScroll.js',
-  './js/app.js',
+  './js/app.js?v=15',
   './js/apiClient.js',
   './js/mapsService.js',
   './manifest.json',
@@ -34,8 +34,12 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.includes('/api/') || event.request.method !== 'GET') {
     return;
   }
+  const fetchReq = url.origin === self.location.origin
+    ? new Request(event.request, { cache: 'no-cache' })
+    : event.request;
+
   event.respondWith(
-    fetch(event.request)
+    fetch(fetchReq)
       .then((resp) => {
         if (resp && resp.status === 200 && url.origin === self.location.origin) {
           const clone = resp.clone();
@@ -43,6 +47,6 @@ self.addEventListener('fetch', (event) => {
         }
         return resp;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(event.request, { ignoreSearch: true }))
   );
 });

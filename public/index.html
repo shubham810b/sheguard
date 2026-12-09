@@ -18,7 +18,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=15" />
 </head>
 <body>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
@@ -49,6 +49,7 @@
       </nav>
 
       <div class="hr-nav-actions">
+        <button type="button" id="btn-refresh-app" class="icon-dark-btn" title="Refresh App" aria-label="Refresh App">↻</button>
         <button type="button" class="hr-btn-outline btn-install-app" style="border-color:rgba(92,162,255,0.55);color:#93C5FD;">Install App</button>
         <button type="button" id="btn-mini-sos" class="hr-btn-coral">SOS</button>
         <button type="button" id="btn-open-auth" class="hr-btn-outline">Login</button>
@@ -118,6 +119,7 @@
 
           <div class="hr-hero-ctas">
             <a href="#sec-start-journey" class="hr-btn-gold lg">Start Your Journey →</a>
+            <button type="button" class="hr-btn-hero-outline btn-install-app">Install App</button>
             <button type="button" id="btn-hero-sos-home" class="hr-btn-coral lg">Emergency SOS</button>
           </div>
         </div>
@@ -787,7 +789,7 @@
     </button>
   </nav>
 
-  <script defer src="./js/heroScroll.js"></script>
-  <script type="module" src="./js/app.js"></script>
+  <script defer src="./js/heroScroll.js?v=15"></script>
+  <script type="module" src="./js/app.js?v=15"></script>
 </body>
 </html>
