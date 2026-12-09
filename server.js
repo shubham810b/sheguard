@@ -745,7 +745,7 @@ app.post('/api/journeys/start', async (req, res) => {
 
   const resolvedUser = resolveSessionUser(req);
   const effectiveUserId = userId || resolvedUser?.id || 'demo-user';
-  const effectiveUserName = userName || resolvedUser?.name || 'SHEGUARD User';
+  const effectiveUserName = userName || resolvedUser?.name || 'SANKET User';
   const effectiveContacts = Array.isArray(contacts)
     ? contacts
     : (resolvedUser?.contacts || []).filter((c) => c.consentGranted !== false);
@@ -1225,7 +1225,7 @@ app.post('/api/alerts/sos', async (req, res) => {
 
   const report = await sendEmergencyNotifications({
     alertType: 'SOS',
-    userName: userName || session?.userName || resolvedUser?.name || 'SHEGUARD User',
+    userName: userName || session?.userName || resolvedUser?.name || 'SANKET User',
     reason: reason || 'Manual Emergency SOS Button Triggered',
     location: effectiveLocation,
     originLabel: session?.origin?.label,

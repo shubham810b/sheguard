@@ -1,6 +1,6 @@
 {
-  "name": "SHEGUARD — Smart Women Safety App",
-  "short_name": "SHEGUARD",
+  "name": "SANKET — Smart Safety App",
+  "short_name": "SANKET",
   "description": "Your Journey. Your Safety. Your Control. Live GPS tracking, 100m route deviation alerts, and instant WhatsApp & SMS SOS.",
   "start_url": "./?mode=app",
   "scope": "./",
@@ -32,7 +32,7 @@
     {
       "name": "Emergency SOS",
       "short_name": "SOS",
-      "description": "Open SHEGUARD Emergency SOS",
+      "description": "Open SANKET Emergency SOS",
       "url": "./?mode=app#sec-dashboard"
     },
     {

@@ -46,6 +46,7 @@ const state = {
   deferredInstallPrompt: null,
   wakeLock: null,
   quickRidePlace: null,
+  confirmationTimeoutSeconds: 30,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -199,16 +200,19 @@ async function loadNotifications() {
 async function loadSettings() {
   const res = await apiRequest('/api/settings');
   const s = res.settings || {};
+  state.confirmationTimeoutSeconds = Number(s.confirmationTimeoutSeconds) || 30;
   $('set-threshold').value = s.deviationThresholdMeters || 100;
   $('set-threshold-val').textContent = `${s.deviationThresholdMeters || 100}m`;
+  if ($('set-timer')) {
+    $('set-timer').value = String(state.confirmationTimeoutSeconds);
+    $('set-timer-val').textContent = `${state.confirmationTimeoutSeconds}s`;
+  }
   $('set-persistent').value = String(s.persistentCount || 3);
   $('set-auto-wa-path').checked = s.autoWhatsappOnPathChange !== false;
   $('set-sms').checked = s.sms !== false;
   $('set-wa').checked = s.whatsapp !== false;
   if ($('dash-radar-val')) {
-    $('dash-radar-val').textContent = `${s.deviationThresholdMeters || 100}m · ${
-      s.autoWhatsappOnPathChange !== false ? 'Auto WhatsApp' : 'Manual Alert'
-    }`;
+    $('dash-radar-val').textContent = `${s.deviationThresholdMeters || 100}m · ${state.confirmationTimeoutSeconds}s Timer`;
   }
 }
 
@@ -333,22 +337,48 @@ function renderLiveTracking() {
 
   const waDelivery = state.lastAutoWhatsappAlert?.deliveries?.find((d) => d.whatsappUrl);
   const smsDelivery = state.lastAutoWhatsappAlert?.deliveries?.find((d) => d.smsUrl);
+
+  const livePt = j.lastLocation || state.gps.lastCoords || j.origin;
+  const liveLat = livePt?.lat ?? 12.9784;
+  const liveLng = livePt?.lng ?? 77.6408;
+  const liveMsg = `SANKET Live Location (${j.origin?.label || 'Origin'} -> ${j.destination?.label || 'Destination'}): ${liveLat.toFixed(6)}, ${liveLng.toFixed(6)} https://www.google.com/maps?q=${liveLat.toFixed(6)},${liveLng.toFixed(6)}`;
+  const primaryContact = state.contacts.find((c) => c.notifyWhatsapp !== false) || state.contacts[0];
+  const primaryDigits = String(primaryContact?.phone || '').replace(/[^\d]/g, '');
+  const primaryWaDigits = primaryDigits.length === 10 ? `91${primaryDigits}` : primaryDigits;
+  const liveWaHref = primaryWaDigits
+    ? `https://wa.me/${primaryWaDigits}?text=${encodeURIComponent(liveMsg)}`
+    : `https://wa.me/?text=${encodeURIComponent(liveMsg)}`;
+  const primarySmsPhone = primaryWaDigits ? `+${primaryWaDigits}` : String(primaryContact?.phone || '').trim();
+  const liveSmsHref = `sms:${primarySmsPhone}?body=${encodeURIComponent(liveMsg)}`;
+
   if (j.status === 'on_track') {
-    $('live-normal-text').textContent = `Route is normal (within ${thresholdM}m)`;
+    $('live-normal-text').textContent = `Route is normal (${liveLat.toFixed(4)}, ${liveLng.toFixed(4)} · within ${thresholdM}m)`;
     if (iconEl) {
       iconEl.textContent = '✓';
       iconEl.style.background = '#1EC86D';
     }
-    waLink?.classList.add('hidden');
-    smsLink?.classList.add('hidden');
+    if (waLink) {
+      waLink.href = liveWaHref;
+      waLink.classList.remove('hidden');
+    }
+    if (smsLink) {
+      smsLink.href = liveSmsHref;
+      smsLink.classList.remove('hidden');
+    }
   } else if (j.status === 'deviation_detected') {
-    $('live-normal-text').textContent = `Off route by ${offM}m (>${thresholdM}m threshold) — confirming...`;
+    $('live-normal-text').textContent = `Off route by ${offM}m (>${thresholdM}m limit) — confirming...`;
     if (iconEl) {
       iconEl.textContent = '!';
       iconEl.style.background = '#F2A54A';
     }
-    waLink?.classList.add('hidden');
-    smsLink?.classList.add('hidden');
+    if (waLink) {
+      waLink.href = liveWaHref;
+      waLink.classList.remove('hidden');
+    }
+    if (smsLink) {
+      smsLink.href = liveSmsHref;
+      smsLink.classList.remove('hidden');
+    }
   } else {
     const names = [...new Set(
       (state.lastAutoWhatsappAlert?.deliveries || [])
@@ -362,17 +392,13 @@ function renderLiveTracking() {
       iconEl.textContent = '!';
       iconEl.style.background = '#F43F5E';
     }
-    if (waLink && waDelivery?.whatsappUrl) {
-      waLink.href = waDelivery.whatsappUrl;
+    if (waLink) {
+      waLink.href = waDelivery?.whatsappUrl || liveWaHref;
       waLink.classList.remove('hidden');
-    } else {
-      waLink?.classList.add('hidden');
     }
-    if (smsLink && smsDelivery?.smsUrl) {
-      smsLink.href = smsDelivery.smsUrl;
+    if (smsLink) {
+      smsLink.href = smsDelivery?.smsUrl || liveSmsHref;
       smsLink.classList.remove('hidden');
-    } else {
-      smsLink?.classList.add('hidden');
     }
   }
 
@@ -536,10 +562,14 @@ async function pushLocationUpdate(lat, lng, accuracy = 12) {
 
 function openDeviationModal(dist) {
   const thresholdM = state.activeJourney?.alertSettings?.deviationThresholdMeters || 100;
+  const timeoutSec =
+    Number(state.activeJourney?.alertSettings?.confirmationTimeoutSeconds) ||
+    Number(state.confirmationTimeoutSeconds) ||
+    30;
   state.deviationModal.open = true;
-  state.deviationModal.secondsLeft = 30;
+  state.deviationModal.secondsLeft = timeoutSec;
   $('dev-modal-desc').textContent = `Your GPS position is ${dist}m away from the planned route (limit ${thresholdM}m). Confirm if this detour is intentional.`;
-  $('dev-countdown-sec').textContent = '30s';
+  $('dev-countdown-sec').textContent = `${timeoutSec}s`;
 
   const waContainer = $('dev-wa-quick-links');
   if (waContainer) {
@@ -739,7 +769,7 @@ async function launchQuickSafeRide(provider) {
     if (rideTab) {
       try {
         rideTab.document.write(
-          `<!doctype html><title>Opening ${providerLabel}...</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#070B14;color:#2DD4BF;font-family:system-ui,sans-serif;text-align:center;"><div><h2>Launching ${providerLabel}...</h2><p style="color:#9CA3AF;">SHEGUARD Live Route Guard &amp; Wake Lock armed.</p></div></body>`
+          `<!doctype html><title>Opening ${providerLabel}...</title><body style="margin:0;height:100vh;display:grid;place-items:center;background:#070B14;color:#2DD4BF;font-family:system-ui,sans-serif;text-align:center;"><div><h2>Launching ${providerLabel}...</h2><p style="color:#9CA3AF;">SANKET Live Route Guard &amp; Wake Lock armed.</p></div></body>`
         );
       } catch {}
     }
@@ -812,7 +842,7 @@ async function launchQuickSafeRide(provider) {
       window.open(links.webUrl, '_blank', 'noopener,noreferrer');
     }
 
-    showToast(`${providerLabel} opened! SheGuard deviation tracking & Wake Lock active.`, 'success');
+    showToast(`${providerLabel} opened! SANKET deviation tracking & Wake Lock active.`, 'success');
     if (provider !== 'rapido') {
       openRideVehicleModal(providerLabel, links.primaryUrl || links.webUrl, wakeAcquired);
     }
@@ -828,7 +858,8 @@ async function launchQuickSafeRide(provider) {
 
 async function triggerSos() {
   try {
-    const loc = state.activeJourney?.lastLocation || state.gps.lastCoords || {
+    const freshLoc = await getCurrentGpsCoordsPromise();
+    const loc = freshLoc || state.activeJourney?.lastLocation || state.gps.lastCoords || {
       lat: 12.9784,
       lng: 77.6408,
       address: state.gps.lastAddress,
@@ -1295,23 +1326,44 @@ function bindEvents() {
   });
 
   // Quick share live location on WhatsApp & Mobile SIM SMS
-  function buildLiveShareMessage() {
-    const loc = state.activeJourney?.lastLocation || state.gps.lastCoords || state.planner.origin;
-    const lat = loc?.lat ?? 12.9784;
-    const lng = loc?.lng ?? 77.6408;
-    const mapUrl = `https://maps.google.com/?q=${lat},${lng}`;
-    const veh = state.activeJourney?.vehicleNumber ? ` Vehicle: ${state.activeJourney.vehicleNumber}` : '';
+  async function getFreshLiveShareInfo() {
+    const fresh = await getCurrentGpsCoordsPromise();
+    const loc = fresh || state.activeJourney?.lastLocation || state.gps.lastCoords || state.planner.origin;
+    const lat = Number((loc?.lat ?? 12.9784).toFixed(6));
+    const lng = Number((loc?.lng ?? 77.6408).toFixed(6));
+    if (state.activeJourney && fresh) {
+      state.activeJourney.lastLocation = { lat, lng, timestamp: new Date().toISOString() };
+      renderLiveTracking();
+    }
+    const mapUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+    const veh = state.activeJourney?.vehicleNumber ? ` | Vehicle: ${state.activeJourney.vehicleNumber}` : '';
     const prov = state.activeJourney?.rideProvider ? ` (${state.activeJourney.rideProvider})` : '';
-    return `SHEGUARD Live Location Update${prov}:${veh} ${state.gps.lastAddress || 'Current GPS'} (${lat}, ${lng}) Track here: ${mapUrl}`;
+    const msg = `SANKET Live Location Update${prov}${veh}\nArea: ${loc?.label || state.gps.lastAddress || 'Current GPS'}\nLive GPS: ${lat}, ${lng}\nTrack on Map: ${mapUrl}`;
+    return { lat, lng, msg };
   }
 
-  $('btn-live-share-wa')?.addEventListener('click', () => {
-    const msg = buildLiveShareMessage();
-    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+  $('btn-live-share-wa')?.addEventListener('click', async () => {
+    const waWin = window.open('', '_blank');
+    const { msg } = await getFreshLiveShareInfo();
+    const primaryContact = state.contacts.find((c) => c.notifyWhatsapp !== false) || state.contacts[0];
+    const digits = String(primaryContact?.phone || '').replace(/[^\d]/g, '');
+    const waDigits = digits.length === 10 ? `91${digits}` : digits;
+    const waUrl = waDigits
+      ? `https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`
+      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    if (waWin && !waWin.closed) {
+      waWin.location.href = waUrl;
+      try {
+        waWin.opener = null;
+      } catch {}
+    } else {
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
+    showToast('Live GPS location prepared for WhatsApp!', 'success');
   });
 
-  $('btn-live-share-sms')?.addEventListener('click', () => {
-    const msg = buildLiveShareMessage();
+  $('btn-live-share-sms')?.addEventListener('click', async () => {
+    const { msg } = await getFreshLiveShareInfo();
     const firstPhone = state.contacts[0]?.phone ? String(state.contacts[0].phone).replace(/[^\d+]/g, '') : '';
     window.location.href = `sms:${firstPhone}?body=${encodeURIComponent(msg)}`;
   });
@@ -1392,25 +1444,6 @@ function bindEvents() {
   });
 
   $('btn-live-sim-deviate').addEventListener('click', simulateDeviationPing);
-  $('btn-sim-deviate').addEventListener('click', async () => {
-    await simulateDeviationPing();
-    switchAppTab('sec-live-tracking', false);
-  });
-
-  $('btn-sim-step').addEventListener('click', async () => {
-    if (!state.activeJourney?.routePath?.length) return showToast('Start a journey first.', 'info');
-    state.simStep = Math.min(state.activeJourney.routePath.length - 1, state.simStep + 2);
-    const pt = state.activeJourney.routePath[state.simStep];
-    await pushLocationUpdate(pt.lat, pt.lng, 10);
-    switchAppTab('sec-live-tracking', false);
-  });
-
-  $('btn-sim-return').addEventListener('click', async () => {
-    if (!state.activeJourney?.routePath?.length) return showToast('Start a journey first.', 'info');
-    const pt = state.activeJourney.routePath[state.simStep] || state.activeJourney.routePath[0];
-    await pushLocationUpdate(pt.lat, pt.lng, 10);
-    switchAppTab('sec-live-tracking', false);
-  });
 
   // SOS Buttons
   $('btn-hero-sos-home').addEventListener('click', triggerSos);
@@ -1499,15 +1532,21 @@ function bindEvents() {
     $('set-threshold-val').textContent = `${e.target.value}m`;
   });
 
+  $('set-timer')?.addEventListener('input', (e) => {
+    if ($('set-timer-val')) $('set-timer-val').textContent = `${e.target.value}s`;
+  });
+
   $('form-settings').addEventListener('submit', async (e) => {
     e.preventDefault();
     const updated = {
       deviationThresholdMeters: Number($('set-threshold').value),
+      confirmationTimeoutSeconds: Number($('set-timer')?.value || 30),
       persistentCount: Number($('set-persistent').value),
       autoWhatsappOnPathChange: $('set-auto-wa-path').checked,
       sms: $('set-sms').checked,
       whatsapp: $('set-wa').checked,
     };
+    state.confirmationTimeoutSeconds = updated.confirmationTimeoutSeconds;
     await apiRequest('/api/settings', {
       method: 'PUT',
       body: JSON.stringify(updated),
@@ -1540,15 +1579,15 @@ function bindEvents() {
           localStorage.setItem('sheguard_pwa_installed', '1');
         } catch {}
         $('modal-install-app')?.classList.add('hidden');
-        showToast('Installing SHEGUARD app...', 'success');
+        showToast('Installing SANKET app...', 'success');
         return;
       }
     }
     const descEl = $('install-modal-desc');
     if (descEl) {
       descEl.textContent = state.deferredInstallPrompt
-        ? 'Tap Install Now below to add SHEGUARD to your device.'
-        : 'Use your browser menu (Install app / Add to Home screen) to install SHEGUARD on Android, iOS, or Desktop.';
+        ? 'Tap Install Now below to add SANKET to your device.'
+        : 'Use your browser menu (Install app / Add to Home screen) to install SANKET on Android, iOS, or Desktop.';
     }
     $('modal-install-app')?.classList.remove('hidden');
   }
@@ -1571,7 +1610,7 @@ function bindEvents() {
       localStorage.setItem('sheguard_pwa_installed', '1');
     } catch {}
     $('modal-install-app')?.classList.add('hidden');
-    showToast('SHEGUARD installed successfully!', 'success');
+    showToast('SANKET installed successfully!', 'success');
   });
 
   document.querySelectorAll('.btn-install-app').forEach((btn) => {

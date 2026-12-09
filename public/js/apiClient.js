@@ -108,6 +108,7 @@ function getStaticDb() {
     settings: {
       deviationThresholdMeters: 100,
       persistentCount: 3,
+      confirmationTimeoutSeconds: 30,
       autoWhatsappOnPathChange: true,
       sms: true,
       whatsapp: true,
@@ -124,8 +125,8 @@ function getStaticDb() {
     notifications: [
       {
         id: 'ntf_1',
-        title: '100m Deviation Radar Ready',
-        message: 'SHEGUARD is active with automatic WhatsApp alert links.',
+        title: 'SANKET Route Guard Ready',
+        message: 'SANKET is active with live WhatsApp & Mobile SIM SMS alerts.',
         read: false,
         createdAt: new Date().toISOString(),
       },
@@ -181,7 +182,11 @@ function minDistMeters(pt, path) {
 }
 
 function buildWaAlert(reason, loc, contacts, rideInfo = {}) {
-  const mapsUrl = loc ? `https://maps.google.com/?q=${loc.lat.toFixed(6)},${loc.lng.toFixed(6)}` : '';
+  const hasCoords = loc && typeof loc.lat === 'number' && typeof loc.lng === 'number';
+  const latStr = hasCoords ? loc.lat.toFixed(6) : '';
+  const lngStr = hasCoords ? loc.lng.toFixed(6) : '';
+  const mapsUrl = hasCoords ? `https://www.google.com/maps?q=${latStr},${lngStr}` : 'Location pending';
+  const coordsLine = hasCoords ? `\nLive GPS: ${latStr}, ${lngStr}` : '';
   const rideBits = [];
   if (rideInfo.rideProvider) rideBits.push(`Ride: ${rideInfo.rideProvider}`);
   if (rideInfo.vehicleNumber) rideBits.push(`Vehicle No: ${rideInfo.vehicleNumber}`);
@@ -189,7 +194,7 @@ function buildWaAlert(reason, loc, contacts, rideInfo = {}) {
   const routeLine = rideInfo.originLabel && rideInfo.destinationLabel
     ? `\nRoute: ${rideInfo.originLabel} -> ${rideInfo.destinationLabel}`
     : '';
-  const body = `[SHEGUARD] ${reason}${routeLine}${rideLine}\nLocation: ${mapsUrl}`;
+  const body = `[SANKET] ${reason}${routeLine}${rideLine}${coordsLine}\nMap Link: ${mapsUrl}`;
   const validContacts = (contacts || []).filter((c) => c && (c.notifyWhatsapp !== false || c.notifySms !== false));
   const deliveries = [];
   validContacts.forEach((c) => {
@@ -324,7 +329,7 @@ async function handleStaticApi(path, options = {}) {
     return { ok: true };
   }
   if (cleanPath === '/api/notifications/whatsapp/test') {
-    return { report: buildWaAlert('SHEGUARD WhatsApp Test Alert', { lat: 12.9784, lng: 77.6408 }, db.contacts) };
+    return { report: buildWaAlert('SANKET WhatsApp Test Alert', { lat: 12.9784, lng: 77.6408 }, db.contacts) };
   }
 
   if (cleanPath === '/api/journeys') return { journeys: db.journeys };

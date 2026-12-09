@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>SHEGUARD — Your Journey. Your Safety. Your Control.</title>
+  <title>SANKET — Your Journey. Your Safety. Your Control.</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -35,7 +35,7 @@
             <circle cx="18" cy="15.3" r="1.8" fill="#070B14"/>
           </svg>
         </span>
-        <span class="hr-brand-text">SHEGUARD</span>
+        <span class="hr-brand-text">SANKET</span>
       </a>
 
       <nav class="hr-app-nav" id="main-nav" aria-label="Primary">
@@ -243,7 +243,7 @@
   <section id="sec-app-workspace" class="hr-dark-showcase" style="padding:56px 0 68px;">
     <div class="hr-container">
       <div class="hr-section-head dark-head website-only" style="margin-bottom:26px;">
-        <h2>Live <span class="text-emerald">SHEGUARD App</span></h2>
+        <h2>Live <span class="text-emerald">SANKET App</span></h2>
         <p style="color:#9CA3AF;">Switch tabs below to plan routes, monitor route deviation, manage contacts, and configure safety settings.</p>
       </div>
 
@@ -252,7 +252,7 @@
         <div class="app-window-topbar">
           <div class="app-window-title">
             <span class="green-dot"></span>
-            <strong>SHEGUARD App v1.0</strong>
+            <strong>SANKET App v1.0</strong>
             <span class="emerald-pill">Live Guard</span>
           </div>
           <div class="app-window-controls">
@@ -261,7 +261,7 @@
         </div>
 
         <!-- App Navigation Tab Bar -->
-        <div class="app-tabs-bar" role="tablist" aria-label="SHEGUARD App Screens">
+        <div class="app-tabs-bar" role="tablist" aria-label="SANKET App Screens">
           <button type="button" class="app-tab-btn active" data-app-tab="sec-start-journey">
             <span>🗺</span> Plan Journey
           </button>
@@ -496,7 +496,7 @@
           <div class="app-band-head">
             <div>
               <h3>Safety <span class="text-emerald">Settings</span></h3>
-              <p class="hr-dark-sub" style="margin-bottom:0;">Adjust your deviation threshold, WhatsApp automation, and demo simulation controls.</p>
+              <p class="hr-dark-sub" style="margin-bottom:0;">Adjust your deviation threshold, safety confirmation timer, and alert channels.</p>
             </div>
           </div>
 
@@ -506,6 +506,10 @@
               <div class="setting-row">
                 <label for="set-threshold">Deviation Threshold (50m – 500m): <strong id="set-threshold-val" class="text-emerald">100m</strong></label>
                 <input type="range" id="set-threshold" min="50" max="500" step="10" value="100" />
+              </div>
+              <div class="setting-row">
+                <label for="set-timer">Safety Confirmation Timer (15s – 180s): <strong id="set-timer-val" class="text-emerald">30s</strong></label>
+                <input type="range" id="set-timer" min="15" max="180" step="15" value="30" />
               </div>
               <div class="setting-row">
                 <label for="set-persistent">Path Change Alert Trigger</label>
@@ -520,16 +524,6 @@
               <label class="remember-check"><input type="checkbox" id="set-wa" checked /><span>Automated WhatsApp Alerts</span></label>
               <button type="submit" class="hr-btn-emerald" style="margin-top:8px;">Save Settings</button>
             </form>
-
-            <div class="hr-float-box settings-card">
-              <h3>Demo Route &amp; Deviation Test</h3>
-              <p class="hr-dark-sub" style="margin-bottom:10px;">Test GPS steps and off-route deviation alerts during an active journey.</p>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" id="btn-sim-step" class="btn-dark-sm">Step On-Route</button>
-                <button type="button" id="btn-sim-deviate" class="btn-dark-sm">Simulate Deviation</button>
-                <button type="button" id="btn-sim-return" class="btn-dark-sm">Return to Route</button>
-              </div>
-            </div>
           </div>
         </div>
       </div>
@@ -552,7 +546,7 @@
                 <circle cx="18" cy="15.3" r="1.8" fill="#070B14"/>
               </svg>
             </span>
-            <span class="hr-brand-text" style="font-size:1.18rem;">SHEGUARD</span>
+            <span class="hr-brand-text" style="font-size:1.18rem;">SANKET</span>
           </div>
           <p class="hr-footer-desc">
             Your Journey. Your Safety. Your Control. Live trip monitoring with WhatsApp &amp; SIM SMS alerts.
@@ -582,7 +576,7 @@
       </div>
 
       <div class="hr-footer-bottom">
-        <span>© 2026 SHEGUARD Safety Platform</span>
+        <span>© 2026 SANKET Safety Platform</span>
         <span>Live Route Protection · WhatsApp &amp; SIM SMS</span>
       </div>
     </div>
@@ -679,10 +673,10 @@
 
   <div id="modal-install-app" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card dark-modal">
-      <span class="modal-tag warning" style="background:rgba(30,200,109,0.18);color:#2FE082;">Install SHEGUARD App</span>
-      <h3>Add SHEGUARD to Your Device</h3>
+      <span class="modal-tag warning" style="background:rgba(30,200,109,0.18);color:#2FE082;">Install SANKET App</span>
+      <h3>Add SANKET to Your Device</h3>
       <p id="install-modal-desc" class="dash-subtitle" style="margin:8px 0 14px;">
-        Install SHEGUARD as a standalone app for quick 1-tap launch and SOS access.
+        Install SANKET as a standalone app for quick 1-tap launch and SOS access.
       </p>
       <div class="contacts-stack" style="margin-bottom:16px;font-size:0.86rem;color:#CBD5E1;">
         <div class="glass-card" style="padding:12px;">
