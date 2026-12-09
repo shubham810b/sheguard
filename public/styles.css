@@ -1437,8 +1437,6 @@ body.is-standalone-app .standalone-bottom-nav {
     grid-template-columns: 1fr;
   }
   .hr-nav-links, .hr-app-nav { display: none; }
-  .hr-nav-inner { height: 58px; }
-  .mobile-only { display: inline-grid; place-items: center; }
   .form-row-inline { grid-template-columns: 1fr; }
   .live-footer-controls { flex-wrap: wrap; gap: 12px; }
   .map-canvas.tall { height: clamp(250px, 40vh, 340px); }
@@ -1466,4 +1464,36 @@ body.is-standalone-app .standalone-bottom-nav {
   }
   .hr-hero { padding: 60px 0 68px; }
   .hr-white-section { padding: 52px 0; }
+}
+
+.up-helplines-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.up-helpline-item {
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.up-helpline-item strong {
+  display: block;
+  font-size: 0.92rem;
+  color: #FFFFFF;
+}
+
+.up-helpline-item span {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.up-helpline-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }

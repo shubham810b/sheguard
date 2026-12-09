@@ -41,7 +41,7 @@
       <nav class="hr-app-nav" id="main-nav" aria-label="Primary">
         <a href="#top" class="nav-link active" data-sec="top">Home</a>
         <a href="#sec-start-journey" class="nav-link" data-sec="sec-start-journey">Journey</a>
-        <a href="#sec-live-tracking" class="nav-link" data-sec="sec-live-tracking">Live</a>
+        <a href="#sec-live-tracking" class="nav-link" data-sec="sec-live-tracking">Deviation</a>
         <a href="#sec-contacts" class="nav-link" data-sec="sec-contacts">Contacts</a>
         <a href="#sec-settings" class="nav-link" data-sec="sec-settings">Settings</a>
       </nav>
@@ -54,19 +54,7 @@
           <div class="user-avatar" id="user-avatar">P</div>
           <button type="button" id="btn-logout" class="hr-btn-outline" style="padding:6px 10px;">Logout</button>
         </div>
-        <button type="button" id="btn-mobile-menu" class="icon-dark-btn mobile-only" aria-label="Menu">☰</button>
       </div>
-    </div>
-
-    <div id="mobile-drawer" class="mobile-app-drawer hidden">
-      <a href="#top" class="nav-link" data-sec="top">Home</a>
-      <a href="#sec-dashboard" class="nav-link" data-sec="sec-dashboard">Overview</a>
-      <a href="#sec-start-journey" class="nav-link" data-sec="sec-start-journey">Journey</a>
-      <a href="#sec-live-tracking" class="nav-link" data-sec="sec-live-tracking">Live Tracking</a>
-      <a href="#sec-contacts" class="nav-link" data-sec="sec-contacts">Contacts</a>
-      <a href="#sec-history" class="nav-link" data-sec="sec-history">History</a>
-      <a href="#sec-settings" class="nav-link" data-sec="sec-settings">Settings</a>
-      <button type="button" class="hr-btn-emerald btn-install-app" style="margin-top:8px;">Install App</button>
     </div>
   </header>
 
@@ -108,7 +96,7 @@
 
       <div class="hr-hero-ctas">
         <a href="#sec-start-journey" class="hr-btn-emerald lg">Start Your Journey →</a>
-        <a href="#sec-live-tracking" class="hr-btn-hero-outline">Open Live Radar</a>
+        <a href="#sec-live-tracking" class="hr-btn-hero-outline">Open Deviation</a>
         <button type="button" class="hr-btn-hero-outline btn-install-app">Install App</button>
         <button type="button" id="btn-hero-sos-home" class="hr-btn-coral lg">Emergency SOS</button>
       </div>
@@ -191,7 +179,7 @@
             <button type="button" id="btn-ride-rapido" class="ride-provider-btn" data-ride-provider="rapido">
               <span class="ride-provider-dot rapido"></span>
               <span>Rapido</span>
-              <small>Auto Guard ↗</small>
+              <small>No App Wait ↗</small>
             </button>
             <button type="button" id="btn-ride-ola" class="ride-provider-btn" data-ride-provider="ola">
               <span class="ride-provider-dot ola"></span>
@@ -278,7 +266,7 @@
             <span>🗺</span> Plan Journey
           </button>
           <button type="button" class="app-tab-btn" data-app-tab="sec-live-tracking">
-            <span>📡</span> Live Radar
+            <span>📡</span> Deviation
           </button>
           <button type="button" class="app-tab-btn" data-app-tab="sec-contacts">
             <span>👥</span> Contacts <span id="tab-badge-contacts" class="tab-count-pill">0</span>
@@ -305,6 +293,10 @@
             <button type="button" class="preset-chip active" data-preset="indiranagar-mgroad">Indiranagar → MG Road</button>
             <button type="button" class="preset-chip" data-preset="koramangala-whitefield">Koramangala → Whitefield</button>
             <button type="button" class="preset-chip" data-preset="andheri-bandra">Andheri → Bandra</button>
+            <button type="button" class="preset-chip" data-preset="ddu-gkp-railway">DDU University → Gorakhpur Railway Station</button>
+            <button type="button" class="preset-chip" data-preset="ddu-nauka-vihar">DDU University → Nauka Vihar</button>
+            <button type="button" class="preset-chip" data-preset="golghar-gorakhnath">Golghar → Gorakhnath Temple</button>
+            <button type="button" class="preset-chip" data-preset="ddu-aiims-gkp">DDU University → AIIMS Gorakhpur</button>
           </div>
 
           <div class="route-inputs-stack" style="margin-bottom:18px;">
@@ -342,12 +334,12 @@
           </div>
         </div>
 
-        <!-- APP TAB 2: LIVE TRACKING & 100m RADAR -->
+        <!-- APP TAB 2: DEVIATION & LIVE TRACKING -->
         <div id="sec-live-tracking" class="app-tab-panel">
           <div class="app-band-head" style="margin-bottom:18px;">
             <div>
-              <h3>Live <span class="text-emerald">Tracking</span></h3>
-              <p class="hr-dark-sub" style="margin-bottom:0;">Real-time GPS comparison against your planned route with automatic &gt;100m WhatsApp alerts.</p>
+              <h3>Deviation <span class="text-emerald">Monitor</span></h3>
+              <p class="hr-dark-sub" style="margin-bottom:0;">Real-time GPS comparison against your planned route with WhatsApp &amp; Mobile SIM SMS location alerts.</p>
             </div>
             <div class="live-status-pill" style="background:var(--obsidian-card);padding:8px 14px;border-radius:999px;border:1px solid var(--border-dark);">
               <span id="live-dot-indicator" class="green-dot"></span>
@@ -379,7 +371,8 @@
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button type="button" id="btn-live-sim-walk" class="hr-btn-outline">Move Along Route</button>
-                <button type="button" id="btn-live-share-wa" class="hr-btn-outline">Share Location</button>
+                <button type="button" id="btn-live-share-wa" class="hr-btn-outline">WhatsApp Share</button>
+                <button type="button" id="btn-live-share-sms" class="hr-btn-outline">SIM SMS Share</button>
                 <button type="button" id="btn-live-sim-deviate" class="hr-btn-outline">Test &gt;100m Deviation</button>
                 <button type="button" id="btn-stop-journey" class="hr-btn-coral lg">|| Stop Journey</button>
               </div>
@@ -388,9 +381,12 @@
             <div id="live-normal-banner" class="route-normal-pill">
               <div style="display:flex;align-items:center;gap:12px;">
                 <span class="check-circle" id="live-normal-icon">✓</span>
-                <span id="live-normal-text">Start a journey in Plan Journey to monitor live GPS and 100m deviation.</span>
+                <span id="live-normal-text">Start a journey in Plan Journey to monitor live GPS and route deviation.</span>
               </div>
-              <a id="live-whatsapp-open-link" href="#" target="_blank" rel="noopener noreferrer" class="hr-btn-emerald hidden" style="padding:7px 14px;font-size:0.8rem;">Open WhatsApp →</a>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a id="live-whatsapp-open-link" href="#" target="_blank" rel="noopener noreferrer" class="hr-btn-emerald hidden" style="padding:7px 14px;font-size:0.8rem;">Open WhatsApp →</a>
+                <a id="live-sms-open-link" href="#" class="hr-btn-outline hidden" style="padding:7px 14px;font-size:0.8rem;">Send SIM SMS →</a>
+              </div>
             </div>
           </div>
         </div>
@@ -429,10 +425,57 @@
 
           <div id="contacts-list" class="contacts-stack"></div>
 
+          <div class="hr-float-box" style="margin-top:18px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+              <div>
+                <h4 style="font-size:1rem;">Uttar Pradesh (UP) Emergency Helplines</h4>
+                <p class="dash-subtitle">Quick-dial official UP Police, Women Helpline &amp; Ambulance numbers or add them to your SOS list.</p>
+              </div>
+              <span class="emerald-pill">24×7 UP Helpline</span>
+            </div>
+            <div class="up-helplines-grid">
+              <div class="glass-card up-helpline-item">
+                <div><strong>112 · UP Police Emergency</strong><span>Immediate Police Response</span></div>
+                <div class="up-helpline-btns">
+                  <a href="tel:112" class="priority-pill">Call 112</a>
+                  <button type="button" class="btn-dark-sm btn-up-add" data-up-name="UP Police Emergency (112)" data-up-phone="112">+ Add</button>
+                </div>
+              </div>
+              <div class="glass-card up-helpline-item">
+                <div><strong>1090 · UP Women Power Line</strong><span>24×7 Women Harassment Helpline</span></div>
+                <div class="up-helpline-btns">
+                  <a href="tel:1090" class="priority-pill">Call 1090</a>
+                  <button type="button" class="btn-dark-sm btn-up-add" data-up-name="UP Women Power Line (1090)" data-up-phone="1090">+ Add</button>
+                </div>
+              </div>
+              <div class="glass-card up-helpline-item">
+                <div><strong>181 · UP Women Helpline</strong><span>One Stop Crisis Support</span></div>
+                <div class="up-helpline-btns">
+                  <a href="tel:181" class="priority-pill">Call 181</a>
+                  <button type="button" class="btn-dark-sm btn-up-add" data-up-name="UP Women Helpline (181)" data-up-phone="181">+ Add</button>
+                </div>
+              </div>
+              <div class="glass-card up-helpline-item">
+                <div><strong>108 · UP Emergency Ambulance</strong><span>Medical Emergency Dispatch</span></div>
+                <div class="up-helpline-btns">
+                  <a href="tel:108" class="priority-pill">Call 108</a>
+                  <button type="button" class="btn-dark-sm btn-up-add" data-up-name="UP Ambulance (108)" data-up-phone="108">+ Add</button>
+                </div>
+              </div>
+              <div class="glass-card up-helpline-item">
+                <div><strong>1098 · Child Helpline UP</strong><span>Emergency Child Protection</span></div>
+                <div class="up-helpline-btns">
+                  <a href="tel:1098" class="priority-pill">Call 1098</a>
+                  <button type="button" class="btn-dark-sm btn-up-add" data-up-name="UP Child Helpline (1098)" data-up-phone="1098">+ Add</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div class="contacts-shield-banner dark-variant">
             <div class="banner-check-row">
               <span class="check-circle">✓</span>
-              <span>Added contacts with Auto WhatsApp enabled receive instant alerts on SOS and &gt;100m route deviation.</span>
+              <span>Added contacts with Auto WhatsApp &amp; SIM SMS enabled receive instant live location alerts on SOS and deviation.</span>
             </div>
           </div>
         </div>
@@ -461,8 +504,8 @@
             <form id="form-settings" class="hr-float-box settings-card">
               <h3>Route Deviation &amp; Alerts</h3>
               <div class="setting-row">
-                <label for="set-threshold">Deviation Threshold: <strong id="set-threshold-val" class="text-emerald">100m</strong></label>
-                <input type="range" id="set-threshold" min="50" max="300" step="10" value="100" />
+                <label for="set-threshold">Deviation Threshold (50m – 500m): <strong id="set-threshold-val" class="text-emerald">100m</strong></label>
+                <input type="range" id="set-threshold" min="50" max="500" step="10" value="100" />
               </div>
               <div class="setting-row">
                 <label for="set-persistent">Path Change Alert Trigger</label>
@@ -472,8 +515,8 @@
                   <option value="3" selected>Standard (3 readings)</option>
                 </select>
               </div>
-              <label class="remember-check"><input type="checkbox" id="set-auto-wa-path" checked /><span>Auto WhatsApp Alert on Path Change</span></label>
-              <label class="remember-check"><input type="checkbox" id="set-sms" checked /><span>Automated SMS Alerts</span></label>
+              <label class="remember-check"><input type="checkbox" id="set-auto-wa-path" checked /><span>Auto WhatsApp &amp; Mobile SIM SMS on Path Change</span></label>
+              <label class="remember-check"><input type="checkbox" id="set-sms" checked /><span>Mobile SIM SMS Live Location Alerts</span></label>
               <label class="remember-check"><input type="checkbox" id="set-wa" checked /><span>Automated WhatsApp Alerts</span></label>
               <button type="submit" class="hr-btn-emerald" style="margin-top:8px;">Save Settings</button>
             </form>
@@ -704,7 +747,7 @@
     </button>
     <button type="button" class="standalone-tab-btn" data-standalone-target="sec-live-tracking">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
-      <span>Live</span>
+      <span>Deviation</span>
     </button>
     <button type="button" class="standalone-tab-btn" data-standalone-target="sec-contacts">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>

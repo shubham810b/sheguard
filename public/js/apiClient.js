@@ -127,18 +127,37 @@ function buildWaAlert(reason, loc, contacts, rideInfo = {}) {
     ? `\nRoute: ${rideInfo.originLabel} -> ${rideInfo.destinationLabel}`
     : '';
   const body = `[SHEGUARD] ${reason}${routeLine}${rideLine}\nLocation: ${mapsUrl}`;
-  const validContacts = (contacts || []).filter((c) => c && c.notifyWhatsapp !== false);
-  const deliveries = validContacts.map((c) => {
-    const digits = String(c.phone || '').replace(/[^\d]/g, '');
-    const waDigits = digits.length === 10 ? `91${digits}` : digits;
-    return {
-      contactName: c.name,
-      phone: c.phone,
-      channel: 'WhatsApp',
-      status: 'simulated',
-      whatsappUrl: waDigits ? `https://wa.me/${waDigits}?text=${encodeURIComponent(body)}` : null,
-      note: 'Demo Mode (no WhatsApp API key configured): tap Open WhatsApp to send alert',
-    };
+  const validContacts = (contacts || []).filter((c) => c && (c.notifyWhatsapp !== false || c.notifySms !== false));
+  const deliveries = [];
+  validContacts.forEach((c) => {
+    const rawDigits = String(c.phone || '').replace(/[^\d]/g, '');
+    const waDigits = rawDigits.length === 10 ? `91${rawDigits}` : rawDigits;
+    const smsPhone = String(c.phone || '').trim().startsWith('+')
+      ? String(c.phone || '').trim().replace(/[^\d+]/g, '')
+      : waDigits
+      ? `+${waDigits}`
+      : String(c.phone || '').trim();
+
+    if (c.notifyWhatsapp !== false) {
+      deliveries.push({
+        contactName: c.name,
+        phone: c.phone,
+        channel: 'WhatsApp',
+        status: 'simulated',
+        whatsappUrl: waDigits ? `https://wa.me/${waDigits}?text=${encodeURIComponent(body)}` : null,
+        note: 'Demo Mode: tap Open WhatsApp to send alert',
+      });
+    }
+    if (c.notifySms !== false && rideInfo.includeSms !== false) {
+      deliveries.push({
+        contactName: c.name,
+        phone: c.phone,
+        channel: 'Mobile SIM SMS',
+        status: 'simulated',
+        smsUrl: smsPhone ? `sms:${smsPhone}?body=${encodeURIComponent(body)}` : null,
+        note: 'Mobile SIM SMS: opens device SIM messaging with live GPS link',
+      });
+    }
   });
   return {
     id: `alert_${Date.now()}`,
@@ -225,6 +244,11 @@ async function handleStaticApi(path, options = {}) {
     if (method === 'GET') return { settings: db.settings };
     if (method === 'PUT') {
       db.settings = { ...db.settings, ...body };
+      db.journeys.forEach((j) => {
+        if (j.status !== 'completed') {
+          j.alertSettings = { ...db.settings };
+        }
+      });
       saveStaticDb(db);
       return { settings: db.settings };
     }
@@ -304,6 +328,7 @@ async function handleStaticApi(path, options = {}) {
             vehicleNumber: j.vehicleNumber,
             originLabel: j.origin?.label,
             destinationLabel: j.destination?.label,
+            includeSms: j.alertSettings?.sms !== false,
           });
           j.autoWhatsappDispatched = true;
           db.notifications.unshift({
@@ -356,6 +381,7 @@ async function handleStaticApi(path, options = {}) {
         vehicleNumber: j.vehicleNumber,
         originLabel: j.origin?.label,
         destinationLabel: j.destination?.label,
+        includeSms: j.alertSettings?.sms !== false,
       }),
     };
   }
@@ -385,6 +411,9 @@ async function handleStaticApi(path, options = {}) {
     const alert = buildWaAlert('Manual Emergency SOS Triggered', body.location, db.contacts, {
       rideProvider: body.rideProvider || active?.rideProvider,
       vehicleNumber: body.vehicleNumber || active?.vehicleNumber,
+      originLabel: active?.origin?.label,
+      destinationLabel: active?.destination?.label,
+      includeSms: db.settings.sms !== false,
     });
     db.notifications.unshift({
       id: `ntf_${Date.now()}`,

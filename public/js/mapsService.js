@@ -14,6 +14,22 @@ export const DEMO_PRESETS = {
     origin: { label: 'Andheri West Station, Mumbai', lat: 19.1197, lng: 72.8464 },
     destination: { label: 'Bandra Linking Road, Mumbai', lat: 19.0596, lng: 72.8295 },
   },
+  'ddu-gkp-railway': {
+    origin: { label: 'Deen Dayal Upadhyaya Gorakhpur University (DDU), Gorakhpur', lat: 26.7484, lng: 83.3812 },
+    destination: { label: 'Gorakhpur Junction Railway Station, Gorakhpur', lat: 26.7598, lng: 83.3817 },
+  },
+  'ddu-nauka-vihar': {
+    origin: { label: 'Deen Dayal Upadhyaya Gorakhpur University (DDU), Gorakhpur', lat: 26.7484, lng: 83.3812 },
+    destination: { label: 'Nauka Vihar / Ramgarh Tal, Gorakhpur', lat: 26.7279, lng: 83.3924 },
+  },
+  'golghar-gorakhnath': {
+    origin: { label: 'Golghar Market, Gorakhpur', lat: 26.7556, lng: 83.3688 },
+    destination: { label: 'Gorakhnath Temple, Gorakhpur', lat: 26.7745, lng: 83.3578 },
+  },
+  'ddu-aiims-gkp': {
+    origin: { label: 'Deen Dayal Upadhyaya Gorakhpur University (DDU), Gorakhpur', lat: 26.7484, lng: 83.3812 },
+    destination: { label: 'AIIMS Gorakhpur, Kunraghat', lat: 26.7469, lng: 83.4281 },
+  },
 };
 
 const KNOWN_DEMO_PLACES = [
@@ -26,6 +42,18 @@ const KNOWN_DEMO_PLACES = [
   { match: 'bandra', label: 'Bandra Linking Road, Mumbai', lat: 19.0596, lng: 72.8295 },
   { match: 'connaught', label: 'Connaught Place, New Delhi', lat: 28.6315, lng: 77.2167 },
   { match: 'india gate', label: 'India Gate, New Delhi', lat: 28.6129, lng: 77.2295 },
+  { match: 'deen dayal', label: 'Deen Dayal Upadhyaya Gorakhpur University (DDU), Gorakhpur', lat: 26.7484, lng: 83.3812 },
+  { match: 'ddu', label: 'Deen Dayal Upadhyaya Gorakhpur University (DDU), Gorakhpur', lat: 26.7484, lng: 83.3812 },
+  { match: 'gorakhpur university', label: 'Deen Dayal Upadhyaya Gorakhpur University (DDU), Gorakhpur', lat: 26.7484, lng: 83.3812 },
+  { match: 'gorakhpur railway', label: 'Gorakhpur Junction Railway Station, Gorakhpur', lat: 26.7598, lng: 83.3817 },
+  { match: 'gorakhpur junction', label: 'Gorakhpur Junction Railway Station, Gorakhpur', lat: 26.7598, lng: 83.3817 },
+  { match: 'golghar', label: 'Golghar Market, Gorakhpur', lat: 26.7556, lng: 83.3688 },
+  { match: 'gorakhnath', label: 'Gorakhnath Temple, Gorakhpur', lat: 26.7745, lng: 83.3578 },
+  { match: 'nauka vihar', label: 'Nauka Vihar / Ramgarh Tal, Gorakhpur', lat: 26.7279, lng: 83.3924 },
+  { match: 'ramgarh tal', label: 'Nauka Vihar / Ramgarh Tal, Gorakhpur', lat: 26.7279, lng: 83.3924 },
+  { match: 'aiims gorakhpur', label: 'AIIMS Gorakhpur, Kunraghat', lat: 26.7469, lng: 83.4281 },
+  { match: 'brd medical', label: 'BRD Medical College, Gorakhpur', lat: 26.8091, lng: 83.3852 },
+  { match: 'city mall', label: 'City Mall, Park Road, Gorakhpur', lat: 26.7482, lng: 83.3746 },
 ];
 
 export function getMapsMode() {

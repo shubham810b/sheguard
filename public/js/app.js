@@ -238,7 +238,7 @@ function renderDashboard() {
       if (state.activeJourney.vehicleNumber) {
         vehicleBtn.textContent = `Vehicle: ${state.activeJourney.vehicleNumber} ✎`;
         vehicleBtn.classList.remove('hidden');
-      } else if (state.activeJourney.rideProvider) {
+      } else if (state.activeJourney.rideProvider && state.activeJourney.rideProvider !== 'Rapido') {
         vehicleBtn.textContent = '+ Enter Vehicle No';
         vehicleBtn.classList.remove('hidden');
       } else {
@@ -283,6 +283,7 @@ async function previewPlannerRoute() {
 function renderLiveTracking() {
   const j = state.activeJourney;
   const waLink = $('live-whatsapp-open-link');
+  const smsLink = $('live-sms-open-link');
   const iconEl = $('live-normal-icon');
   const dotEl = $('live-dot-indicator');
 
@@ -293,15 +294,16 @@ function renderLiveTracking() {
     $('live-distance').textContent = '--';
     $('live-duration').textContent = '00:00';
     if ($('live-offroute')) {
-      $('live-offroute').textContent = '0m / 100m';
+      $('live-offroute').textContent = `0m / ${$('set-threshold')?.value || 100}m`;
       $('live-offroute').style.color = '#FFFFFF';
     }
-    $('live-normal-text').textContent = 'Start a journey above to monitor live GPS and 100m deviation.';
+    $('live-normal-text').textContent = 'Start a journey in Plan Journey to monitor live GPS and route deviation.';
     if (iconEl) {
       iconEl.textContent = '✓';
       iconEl.style.background = '#1EC86D';
     }
     waLink?.classList.add('hidden');
+    smsLink?.classList.add('hidden');
     renderRouteMap($('live-map-canvas'), {
       origin: state.planner.origin,
       destination: state.planner.destination,
@@ -330,6 +332,7 @@ function renderLiveTracking() {
   }
 
   const waDelivery = state.lastAutoWhatsappAlert?.deliveries?.find((d) => d.whatsappUrl);
+  const smsDelivery = state.lastAutoWhatsappAlert?.deliveries?.find((d) => d.smsUrl);
   if (j.status === 'on_track') {
     $('live-normal-text').textContent = `Route is normal (within ${thresholdM}m)`;
     if (iconEl) {
@@ -337,6 +340,7 @@ function renderLiveTracking() {
       iconEl.style.background = '#1EC86D';
     }
     waLink?.classList.add('hidden');
+    smsLink?.classList.add('hidden');
   } else if (j.status === 'deviation_detected') {
     $('live-normal-text').textContent = `Off route by ${offM}m (>${thresholdM}m threshold) — confirming...`;
     if (iconEl) {
@@ -344,13 +348,15 @@ function renderLiveTracking() {
       iconEl.style.background = '#F2A54A';
     }
     waLink?.classList.add('hidden');
+    smsLink?.classList.add('hidden');
   } else {
-    const names = (state.lastAutoWhatsappAlert?.deliveries || [])
-      .filter((d) => d.channel?.includes('WhatsApp'))
-      .map((d) => d.contactName)
-      .join(', ');
+    const names = [...new Set(
+      (state.lastAutoWhatsappAlert?.deliveries || [])
+        .map((d) => d.contactName)
+        .filter(Boolean)
+    )].join(', ');
     $('live-normal-text').textContent = names
-      ? `Deviation >${thresholdM}m (${offM}m) · Auto WhatsApp sent to ${names}`
+      ? `Deviation >${thresholdM}m (${offM}m) · WhatsApp & SIM SMS ready for ${names}`
       : `Deviation detected (${offM}m from route, >${thresholdM}m)`;
     if (iconEl) {
       iconEl.textContent = '!';
@@ -361,6 +367,12 @@ function renderLiveTracking() {
       waLink.classList.remove('hidden');
     } else {
       waLink?.classList.add('hidden');
+    }
+    if (smsLink && smsDelivery?.smsUrl) {
+      smsLink.href = smsDelivery.smsUrl;
+      smsLink.classList.remove('hidden');
+    } else {
+      smsLink?.classList.add('hidden');
     }
   }
 
@@ -528,16 +540,21 @@ function openDeviationModal(dist) {
 
   const waContainer = $('dev-wa-quick-links');
   if (waContainer) {
-    const waDeliveries = (state.lastAutoWhatsappAlert?.deliveries || []).filter((d) => d.whatsappUrl);
-    waContainer.innerHTML = waDeliveries.length
-      ? waDeliveries
-          .map(
-            (d) => `
+    const deliveries = (state.lastAutoWhatsappAlert?.deliveries || []).filter(
+      (d) => d.whatsappUrl || d.smsUrl
+    );
+    waContainer.innerHTML = deliveries.length
+      ? deliveries
+          .map((d) => {
+            const actionBtn = d.whatsappUrl
+              ? `<a href="${escapeHtml(d.whatsappUrl)}" target="_blank" rel="noopener noreferrer" class="priority-pill">Open WhatsApp ↗</a>`
+              : `<a href="${escapeHtml(d.smsUrl)}" class="priority-pill secondary">Send SIM SMS ↗</a>`;
+            return `
             <div class="glass-card contact-row-card" style="padding:9px 12px;">
-              <div><strong>${escapeHtml(d.contactName)}</strong><span> · Notify on WhatsApp</span></div>
-              <a href="${escapeHtml(d.whatsappUrl)}" target="_blank" rel="noopener noreferrer" class="priority-pill">Open WhatsApp ↗</a>
-            </div>`
-          )
+              <div><strong>${escapeHtml(d.contactName)}</strong><span> · ${escapeHtml(d.channel)}</span></div>
+              ${actionBtn}
+            </div>`;
+          })
           .join('')
       : '';
   }
@@ -792,8 +809,10 @@ async function launchQuickSafeRide(provider) {
       window.open(links.webUrl, '_blank', 'noopener,noreferrer');
     }
 
-    showToast(`${providerLabel} opened! SheGuard 100m tracking & Wake Lock active.`, 'success');
-    openRideVehicleModal(providerLabel, links.primaryUrl || links.webUrl, wakeAcquired);
+    showToast(`${providerLabel} opened! SheGuard deviation tracking & Wake Lock active.`, 'success');
+    if (provider !== 'rapido') {
+      openRideVehicleModal(providerLabel, links.primaryUrl || links.webUrl, wakeAcquired);
+    }
   } catch (err) {
     if (rideTab && !rideTab.closed) {
       try {
@@ -838,8 +857,8 @@ async function triggerSos() {
 function showSosResult(alert) {
   $('sos-modal-summary').textContent =
     alert.mode === 'live'
-      ? `${alert.reason} (Sent via Live WhatsApp & SMS API)`
-      : `${alert.reason} (Demo Mode — tap Open WhatsApp below to send message now)`;
+      ? `${alert.reason} (Sent via Live WhatsApp & SIM/Gateway SMS API)`
+      : `${alert.reason} (Demo Mode — tap Open WhatsApp or Send SIM SMS below to dispatch live location)`;
   $('sos-modal-deliveries').innerHTML = (alert.deliveries || [])
     .map(
       (d) => `
@@ -848,6 +867,8 @@ function showSosResult(alert) {
         ${
           d.whatsappUrl
             ? `<a href="${escapeHtml(d.whatsappUrl)}" target="_blank" rel="noopener noreferrer" class="priority-pill">Open WhatsApp</a>`
+            : d.smsUrl
+            ? `<a href="${escapeHtml(d.smsUrl)}" class="priority-pill secondary">Send SIM SMS</a>`
             : `<span class="priority-pill">${escapeHtml(d.status)}</span>`
         }
       </div>`
@@ -1270,16 +1291,26 @@ function bindEvents() {
     });
   });
 
-  // Quick share live location on WhatsApp
-  $('btn-live-share-wa')?.addEventListener('click', () => {
+  // Quick share live location on WhatsApp & Mobile SIM SMS
+  function buildLiveShareMessage() {
     const loc = state.activeJourney?.lastLocation || state.gps.lastCoords || state.planner.origin;
     const lat = loc?.lat ?? 12.9784;
     const lng = loc?.lng ?? 77.6408;
     const mapUrl = `https://maps.google.com/?q=${lat},${lng}`;
     const veh = state.activeJourney?.vehicleNumber ? ` Vehicle: ${state.activeJourney.vehicleNumber}` : '';
     const prov = state.activeJourney?.rideProvider ? ` (${state.activeJourney.rideProvider})` : '';
-    const msg = `SHEGUARD Live Location Update${prov}:${veh} ${state.gps.lastAddress || 'Current GPS'} (${lat}, ${lng}) Track here: ${mapUrl}`;
+    return `SHEGUARD Live Location Update${prov}:${veh} ${state.gps.lastAddress || 'Current GPS'} (${lat}, ${lng}) Track here: ${mapUrl}`;
+  }
+
+  $('btn-live-share-wa')?.addEventListener('click', () => {
+    const msg = buildLiveShareMessage();
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+  });
+
+  $('btn-live-share-sms')?.addEventListener('click', () => {
+    const msg = buildLiveShareMessage();
+    const firstPhone = state.contacts[0]?.phone ? String(state.contacts[0].phone).replace(/[^\d+]/g, '') : '';
+    window.location.href = `sms:${firstPhone}?body=${encodeURIComponent(msg)}`;
   });
 
   // Start Journey Planner
@@ -1436,6 +1467,30 @@ function bindEvents() {
     }
   });
 
+  // UP Emergency Helpline Quick-Add Buttons
+  document.querySelectorAll('.btn-up-add[data-up-phone]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const name = btn.dataset.upName;
+      const phone = btn.dataset.upPhone;
+      const exists = state.contacts.some((c) => String(c.phone).replace(/[^\d]/g, '') === phone);
+      if (exists) {
+        return showToast(`${name} is already in your Emergency Contacts.`, 'info');
+      }
+      await apiRequest('/api/contacts', {
+        method: 'POST',
+        body: JSON.stringify({
+          name,
+          phone,
+          priority: 'Primary',
+          notifySms: true,
+          notifyWhatsapp: false,
+        }),
+      });
+      await loadContacts();
+      showToast(`${name} added to Emergency Contacts.`, 'success');
+    });
+  });
+
   // Settings
   $('set-threshold').addEventListener('input', (e) => {
     $('set-threshold-val').textContent = `${e.target.value}m`;
@@ -1443,17 +1498,25 @@ function bindEvents() {
 
   $('form-settings').addEventListener('submit', async (e) => {
     e.preventDefault();
+    const updated = {
+      deviationThresholdMeters: Number($('set-threshold').value),
+      persistentCount: Number($('set-persistent').value),
+      autoWhatsappOnPathChange: $('set-auto-wa-path').checked,
+      sms: $('set-sms').checked,
+      whatsapp: $('set-wa').checked,
+    };
     await apiRequest('/api/settings', {
       method: 'PUT',
-      body: JSON.stringify({
-        deviationThresholdMeters: Number($('set-threshold').value),
-        persistentCount: Number($('set-persistent').value),
-        autoWhatsappOnPathChange: $('set-auto-wa-path').checked,
-        sms: $('set-sms').checked,
-        whatsapp: $('set-wa').checked,
-      }),
+      body: JSON.stringify(updated),
     });
+    if (state.activeJourney) {
+      state.activeJourney.alertSettings = {
+        ...(state.activeJourney.alertSettings || {}),
+        ...updated,
+      };
+    }
     await loadSettings();
+    renderLiveTracking();
     showToast('Settings saved.', 'success');
   });
 

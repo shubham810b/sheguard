@@ -991,7 +991,11 @@ app.post('/api/journeys/:id/location', async (req, res) => {
               rideProvider: session.rideProvider,
               vehicleNumber: session.vehicleNumber,
               contacts: waContacts,
-              channels: { sms: false, whatsapp: true, push: true },
+              channels: {
+                sms: session.alertSettings.sms !== false,
+                whatsapp: session.alertSettings.whatsapp !== false,
+                push: true,
+              },
             });
             session.autoWhatsappDispatchedForCurrentDeviation = true;
             session.alertsSent.push(autoWhatsappAlert);
