@@ -1,16 +1,17 @@
-const CACHE_NAME = 'sanket-shell-v15';
+const CACHE_NAME = 'sanket-shell-v16';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=15',
-  './js/heroScroll.js',
-  './js/app.js?v=15',
+  './styles.css?v=16',
+  './js/heroScroll.js?v=16',
+  './js/app.js?v=16',
   './js/apiClient.js',
   './js/mapsService.js',
   './manifest.json',
-  './icon.svg',
   './icon-192.png',
   './icon-512.png',
+  './assets/logo.png?v=16',
+  './assets/hero-mobile.jpg',
 ];
 
 self.addEventListener('install', (event) => {

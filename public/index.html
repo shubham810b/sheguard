@@ -8,17 +8,17 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>SANKET — Your Journey. Your Safety. Your Control.</title>
-  <link rel="preload" as="video" href="./assets/animation.mp4" type="video/mp4" />
-  <link rel="preload" as="image" href="./assets/hero-poster.jpg" fetchpriority="high" />
+  <link rel="preload" as="image" href="./assets/hero-mobile.jpg" media="(max-width: 900px)" fetchpriority="high" />
+  <link rel="preload" as="image" href="./assets/hero-poster.jpg" media="(min-width: 901px)" fetchpriority="high" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="./icon-192.png" type="image/png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <link rel="stylesheet" href="./styles.css?v=15" />
+  <link rel="stylesheet" href="./styles.css?v=16" />
 </head>
 <body>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
@@ -30,12 +30,7 @@
     <div class="hr-container hr-nav-inner">
       <a href="#top" class="hr-brand">
         <span class="hr-brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
-            <rect width="36" height="36" rx="9" fill="#0B1220" stroke="#5CA2FF" stroke-opacity="0.5"/>
-            <path d="M18 5.5L8.5 9.8V17.4C8.5 23.9 12.7 29.1 18 30.8C23.3 29.1 27.5 23.9 27.5 17.4V9.8L18 5.5Z" stroke="#FACC15" stroke-width="2" fill="rgba(250,204,21,0.16)"/>
-            <path d="M18 11C15.5 11 13.5 13 13.5 15.5C13.5 19 18 23.5 18 23.5C18 23.5 22.5 19 22.5 15.5C22.5 13 20.5 11 18 11Z" fill="#5CA2FF"/>
-            <circle cx="18" cy="15.3" r="1.8" fill="#070B14"/>
-          </svg>
+          <img src="./assets/logo.png?v=16" alt="" width="32" height="32" class="brand-logo-img" decoding="async" />
         </span>
         <span class="hr-brand-text">SANKET</span>
       </a>
@@ -66,13 +61,22 @@
        ========================================================= -->
   <section id="top" class="hr-hero hr-hero-scroll website-only" aria-label="SANKET Women Safety Hero">
     <div id="hero-sticky-stage" class="hr-hero-sticky">
+      <img
+        id="hero-mobile-poster"
+        class="hero-mobile-poster"
+        src="./assets/hero-mobile.jpg"
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+        fetchpriority="high"
+      />
       <video
         id="hero-scroll-video"
         src="./assets/animation.mp4"
         poster="./assets/hero-poster.jpg"
         muted
         playsinline
-        preload="auto"
+        preload="none"
         aria-hidden="true"
       ></video>
 
@@ -575,12 +579,7 @@
         <div class="hr-footer-brand-col">
           <div class="hr-brand">
             <span class="hr-brand-logo" aria-hidden="true">
-              <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
-                <rect width="36" height="36" rx="9" fill="#0B1220" stroke="#5CA2FF" stroke-opacity="0.5"/>
-                <path d="M18 5.5L8.5 9.8V17.4C8.5 23.9 12.7 29.1 18 30.8C23.3 29.1 27.5 23.9 27.5 17.4V9.8L18 5.5Z" stroke="#FACC15" stroke-width="2" fill="rgba(250,204,21,0.16)"/>
-                <path d="M18 11C15.5 11 13.5 13 13.5 15.5C13.5 19 18 23.5 18 23.5C18 23.5 22.5 19 22.5 15.5C22.5 13 20.5 11 18 11Z" fill="#5CA2FF"/>
-                <circle cx="18" cy="15.3" r="1.8" fill="#070B14"/>
-              </svg>
+              <img src="./assets/logo.png?v=16" alt="" width="32" height="32" class="brand-logo-img" decoding="async" />
             </span>
             <span class="hr-brand-text" style="font-size:1.18rem;">SANKET</span>
           </div>
@@ -789,7 +788,7 @@
     </button>
   </nav>
 
-  <script defer src="./js/heroScroll.js?v=15"></script>
-  <script type="module" src="./js/app.js?v=15"></script>
+  <script defer src="./js/heroScroll.js?v=16"></script>
+  <script type="module" src="./js/app.js?v=16"></script>
 </body>
 </html>

@@ -21,11 +21,44 @@
   }
 
   const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const mobilePerfQuery = window.matchMedia("(max-width: 900px), (pointer: coarse)");
   let prefersReducedMotion = reducedMotionQuery.matches;
+  let isMobileLite = mobilePerfQuery.matches;
   reducedMotionQuery.addEventListener("change", (event) => {
     prefersReducedMotion = event.matches;
     scheduleLoop();
   });
+  mobilePerfQuery.addEventListener("change", (event) => {
+    isMobileLite = event.matches;
+    applyPerfMode();
+  });
+
+  function applyPerfMode() {
+    if (isMobileLite) {
+      stopAutoPlay();
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      video.preload = "none";
+      video.style.clipPath = "";
+      video.style.webkitMaskImage = "";
+      video.style.maskImage = "";
+      video.style.width = "";
+      video.style.height = "";
+      video.style.left = "";
+      video.style.top = "";
+      video.style.objectFit = "";
+    } else {
+      stickyStage.classList.remove("is-mobile-video-playing");
+      if (video.preload === "none") {
+        video.preload = "auto";
+        video.load();
+      }
+      applyLayout();
+      scheduleLoop();
+    }
+  }
 
   let targetProgress = 0;
   let smoothProgress = 0;
@@ -45,6 +78,7 @@
 
   function isHeroActive() {
     return (
+      !isMobileLite &&
       !document.body.classList.contains("is-standalone-app") &&
       heroSection.offsetParent !== null
     );
@@ -85,6 +119,7 @@
   function applyLayout() {
     const navOffset = getNavOffset();
     document.documentElement.style.setProperty("--hero-nav-offset", `${navOffset}px`);
+    if (isMobileLite) return;
 
     const vw = stickyStage.clientWidth || window.innerWidth;
     const vh = stickyStage.clientHeight || Math.max(1, window.innerHeight - navOffset);
@@ -142,12 +177,12 @@
   }
 
   function syncVideoTime() {
-    if (!Number.isFinite(video.duration) || video.duration <= 0 || video.readyState < 1) {
+    if (isMobileLite || !Number.isFinite(video.duration) || video.duration <= 0 || video.readyState < 1) {
       return;
     }
     const maxTime = Math.max(0, video.duration - 0.008);
     const desired = clamp(smoothProgress, 0, 1) * maxTime;
-    if (Math.abs(video.currentTime - desired) <= 0.004) {
+    if (Math.abs(video.currentTime - desired) <= 0.012) {
       return;
     }
     if (video.seeking) {
@@ -325,6 +360,28 @@
 
   if (playButton) {
     playButton.addEventListener("click", () => {
+      if (isMobileLite) {
+        if (video.paused) {
+          stickyStage.classList.add("is-mobile-video-playing");
+          video.loop = true;
+          if (video.preload === "none") {
+            video.preload = "auto";
+          }
+          video.play().catch(() => {});
+          playButton.dataset.playing = "true";
+          playButton.setAttribute("aria-pressed", "true");
+          const label = playButton.querySelector(".hero-hud-label");
+          if (label) label.textContent = "Pause";
+        } else {
+          video.pause();
+          stickyStage.classList.remove("is-mobile-video-playing");
+          playButton.dataset.playing = "false";
+          playButton.setAttribute("aria-pressed", "false");
+          const label = playButton.querySelector(".hero-hud-label");
+          if (label) label.textContent = "Play";
+        }
+        return;
+      }
       if (isAutoPlaying) stopAutoPlay();
       else startAutoPlay();
     });
@@ -379,6 +436,7 @@
   });
 
   video.pause();
+  applyPerfMode();
   targetProgress = getHeroScrollProgress();
   smoothProgress = targetProgress;
   applyLayout();
