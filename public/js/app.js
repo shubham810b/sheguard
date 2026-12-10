@@ -117,7 +117,7 @@ function updateUserHeaderUI(user) {
 async function hydrateWebsiteFeatures(user = null) {
   updateUserHeaderUI(user);
 
-  await Promise.all([
+  await Promise.allSettled([
     loadContacts(),
     loadJourneys(),
     loadNotifications(),
@@ -221,46 +221,65 @@ async function detectBrowserGps(silent = false) {
 }
 
 async function loadContacts() {
-  const res = await apiRequest('/api/contacts');
-  state.contacts = res.contacts || [];
-  renderContacts();
+  try {
+    const res = await apiRequest('/api/contacts');
+    state.contacts = res.contacts || [];
+    renderContacts();
+  } catch (err) {
+    showToast(err.message || 'Could not load contacts.', 'error');
+  }
 }
 
 async function loadJourneys() {
-  const res = await apiRequest(`/api/journeys?userId=${encodeURIComponent(state.user?.id || 'usr_priya_demo')}`);
-  state.journeys = res.journeys || [];
-  state.activeJourney = state.journeys.find((j) => j.status !== 'completed') || null;
-  if (state.activeJourney) {
-    startDurationTicker();
-    startGpsWatch();
-    acquireWakeLock();
+  try {
+    const res = await apiRequest(`/api/journeys?userId=${encodeURIComponent(state.user?.id || 'usr_priya_demo')}`);
+    state.journeys = res.journeys || [];
+    state.activeJourney = state.journeys.find((j) => j.status !== 'completed') || null;
+    if (state.activeJourney) {
+      startDurationTicker();
+      startGpsWatch();
+      acquireWakeLock();
+    }
+    renderDashboard();
+    renderLiveTracking();
+    renderHistory();
+  } catch (err) {
+    renderDashboard();
+    renderLiveTracking();
+    renderHistory();
+    showToast(err.message || 'Could not fetch journeys.', 'error');
   }
-  renderDashboard();
-  renderLiveTracking();
-  renderHistory();
 }
 
 async function loadNotifications() {
-  const res = await apiRequest('/api/notifications');
-  state.notifications = res.notifications || [];
+  try {
+    const res = await apiRequest('/api/notifications');
+    state.notifications = res.notifications || [];
+  } catch {
+    state.notifications = [];
+  }
 }
 
 async function loadSettings() {
-  const res = await apiRequest('/api/settings');
-  const s = res.settings || {};
-  state.confirmationTimeoutSeconds = Number(s.confirmationTimeoutSeconds) || 30;
-  $('set-threshold').value = s.deviationThresholdMeters || 100;
-  $('set-threshold-val').textContent = `${s.deviationThresholdMeters || 100}m`;
-  if ($('set-timer')) {
-    $('set-timer').value = String(state.confirmationTimeoutSeconds);
-    $('set-timer-val').textContent = `${state.confirmationTimeoutSeconds}s`;
-  }
-  $('set-persistent').value = String(s.persistentCount || 3);
-  $('set-auto-wa-path').checked = s.autoWhatsappOnPathChange !== false;
-  $('set-sms').checked = s.sms !== false;
-  $('set-wa').checked = s.whatsapp !== false;
-  if ($('dash-radar-val')) {
-    $('dash-radar-val').textContent = `${s.deviationThresholdMeters || 100}m · ${state.confirmationTimeoutSeconds}s Timer`;
+  try {
+    const res = await apiRequest('/api/settings');
+    const s = res.settings || {};
+    state.confirmationTimeoutSeconds = Number(s.confirmationTimeoutSeconds) || 30;
+    $('set-threshold').value = s.deviationThresholdMeters || 100;
+    $('set-threshold-val').textContent = `${s.deviationThresholdMeters || 100}m`;
+    if ($('set-timer')) {
+      $('set-timer').value = String(state.confirmationTimeoutSeconds);
+      $('set-timer-val').textContent = `${state.confirmationTimeoutSeconds}s`;
+    }
+    $('set-persistent').value = String(s.persistentCount || 3);
+    $('set-auto-wa-path').checked = s.autoWhatsappOnPathChange !== false;
+    $('set-sms').checked = s.sms !== false;
+    $('set-wa').checked = s.whatsapp !== false;
+    if ($('dash-radar-val')) {
+      $('dash-radar-val').textContent = `${s.deviationThresholdMeters || 100}m · ${state.confirmationTimeoutSeconds}s Timer`;
+    }
+  } catch {
+    // Keep defaults if settings fail to load
   }
 }
 
@@ -580,12 +599,53 @@ function stopGpsWatch() {
   }
 }
 
+async function ensureJourneySessionOnServer(journey) {
+  if (!journey) return null;
+  const started = await apiRequest('/api/journeys/start', {
+    method: 'POST',
+    body: JSON.stringify({
+      journeyId: journey.id,
+      userId: journey.userId || state.user?.id || 'usr_priya_demo',
+      userName: journey.userName || state.user?.name || 'Priya Sharma',
+      origin: journey.origin,
+      destination: journey.destination,
+      routePath: journey.routePath,
+      etaText: journey.etaText,
+      distanceText: journey.distanceText,
+      contacts: state.contacts,
+      notifyContactsOnStart: false,
+      rideProvider: journey.rideProvider,
+      vehicleNumber: journey.vehicleNumber,
+      alertSettings: journey.alertSettings,
+    }),
+  });
+  if (started?.journey) {
+    state.activeJourney = started.journey;
+    state.journeys = [started.journey, ...state.journeys.filter((x) => x.id !== started.journey.id)];
+  }
+  return state.activeJourney;
+}
+
 async function pushLocationUpdate(lat, lng, accuracy = 12) {
   if (!state.activeJourney) return;
-  const res = await apiRequest(`/api/journeys/${state.activeJourney.id}/location`, {
-    method: 'POST',
-    body: JSON.stringify({ lat, lng, accuracy, contacts: state.contacts }),
-  });
+  let res;
+  try {
+    res = await apiRequest(`/api/journeys/${encodeURIComponent(state.activeJourney.id)}/location`, {
+      method: 'POST',
+      body: JSON.stringify({ lat, lng, accuracy, contacts: state.contacts }),
+    });
+  } catch (err) {
+    if (String(err?.message || '').toLowerCase().includes('not found')) {
+      const recovered = await ensureJourneySessionOnServer(state.activeJourney);
+      if (!recovered) throw err;
+      res = await apiRequest(`/api/journeys/${encodeURIComponent(recovered.id)}/location`, {
+        method: 'POST',
+        body: JSON.stringify({ lat, lng, accuracy, contacts: state.contacts }),
+      });
+    } else {
+      throw err;
+    }
+  }
   if (res.ignoredLowAccuracy) return;
 
   state.activeJourney.status = res.status;
@@ -672,17 +732,37 @@ async function handleDeviation(action) {
   $('modal-deviation').classList.add('hidden');
   if (!state.activeJourney) return;
 
-  const res = await apiRequest(`/api/journeys/${state.activeJourney.id}/confirm-deviation`, {
-    method: 'POST',
-    body: JSON.stringify({ action, contacts: state.contacts, userName: state.user?.name || 'Priya Sharma' }),
-  });
-  state.activeJourney = res.journey;
-  renderDashboard();
-  renderLiveTracking();
-  if (res.alert) {
-    showSosResult(res.alert);
-  } else {
-    showToast('Route confirmed safe. Journey stays On Track.', 'success');
+  try {
+    let res;
+    try {
+      res = await apiRequest(`/api/journeys/${encodeURIComponent(state.activeJourney.id)}/confirm-deviation`, {
+        method: 'POST',
+        body: JSON.stringify({ action, contacts: state.contacts, userName: state.user?.name || 'Priya Sharma' }),
+      });
+    } catch (err) {
+      if (String(err?.message || '').toLowerCase().includes('not found')) {
+        const recovered = await ensureJourneySessionOnServer(state.activeJourney);
+        if (!recovered) throw err;
+        res = await apiRequest(`/api/journeys/${encodeURIComponent(recovered.id)}/confirm-deviation`, {
+          method: 'POST',
+          body: JSON.stringify({ action, contacts: state.contacts, userName: state.user?.name || 'Priya Sharma' }),
+        });
+      } else {
+        throw err;
+      }
+    }
+    state.activeJourney = res.journey;
+    state.journeys = state.journeys.map((x) => (x.id === res.journey.id ? res.journey : x));
+    renderDashboard();
+    renderLiveTracking();
+    renderHistory();
+    if (res.alert) {
+      showSosResult(res.alert);
+    } else {
+      showToast('Route confirmed safe. Journey stays On Track.', 'success');
+    }
+  } catch (err) {
+    showToast(err.message || 'Could not update deviation status.', 'error');
   }
 }
 
@@ -924,6 +1004,7 @@ async function launchQuickSafeRide(provider) {
     });
 
     state.activeJourney = res.journey;
+    state.journeys = [res.journey, ...state.journeys.filter((x) => x.id !== res.journey.id)];
     state.simStep = 0;
     state.lastAutoWhatsappAlert = null;
     startDurationTicker();
@@ -1544,6 +1625,7 @@ function bindEvents() {
         }),
       });
       state.activeJourney = res.journey;
+      state.journeys = [res.journey, ...state.journeys.filter((x) => x.id !== res.journey.id)];
       state.simStep = 0;
       state.lastAutoWhatsappAlert = null;
       startDurationTicker();
@@ -1551,6 +1633,7 @@ function bindEvents() {
       await acquireWakeLock();
       renderDashboard();
       renderLiveTracking();
+      renderHistory();
       showToast('Journey started! Live tracking active.', 'success');
       switchAppTab('sec-live-tracking', false);
     } catch (err) {
@@ -1561,7 +1644,14 @@ function bindEvents() {
   // Live Tracking Stop & Direct Deviation Test
   $('btn-stop-journey').addEventListener('click', async () => {
     if (!state.activeJourney) return showToast('No active journey running.', 'info');
-    await apiRequest(`/api/journeys/${state.activeJourney.id}/stop`, { method: 'POST' });
+    try {
+      await apiRequest(`/api/journeys/${encodeURIComponent(state.activeJourney.id)}/stop`, { method: 'POST' });
+    } catch (err) {
+      if (!String(err?.message || '').toLowerCase().includes('not found')) {
+        showToast(err.message || 'Could not stop journey.', 'error');
+        return;
+      }
+    }
     stopGpsWatch();
     await releaseWakeLock();
     clearInterval(state.durationTimerId);
@@ -1575,19 +1665,27 @@ function bindEvents() {
     if (!state.activeJourney?.routePath?.length) {
       return showToast('Start a journey first in Plan Journey.', 'info');
     }
-    const pt = state.activeJourney.lastLocation || state.activeJourney.routePath[0];
-    // ~150m north offset (> 100m threshold)
-    await pushLocationUpdate(Number((pt.lat + 0.0014).toFixed(6)), Number((pt.lng + 0.0002).toFixed(6)), 10);
+    try {
+      const pt = state.activeJourney.lastLocation || state.activeJourney.routePath[0];
+      // ~150m north offset (> 100m threshold)
+      await pushLocationUpdate(Number((pt.lat + 0.0014).toFixed(6)), Number((pt.lng + 0.0002).toFixed(6)), 10);
+    } catch (err) {
+      showToast(err.message || 'Could not simulate deviation.', 'error');
+    }
   }
 
   $('btn-live-sim-walk')?.addEventListener('click', async () => {
     if (!state.activeJourney?.routePath?.length) {
       return showToast('Start a journey first in Plan Journey.', 'info');
     }
-    state.simStep = Math.min(state.activeJourney.routePath.length - 1, state.simStep + 1);
-    const pt = state.activeJourney.routePath[state.simStep];
-    await pushLocationUpdate(pt.lat, pt.lng, 10);
-    showToast(`Live position updated (${state.simStep + 1}/${state.activeJourney.routePath.length})`, 'info');
+    try {
+      state.simStep = Math.min(state.activeJourney.routePath.length - 1, state.simStep + 1);
+      const pt = state.activeJourney.routePath[state.simStep];
+      await pushLocationUpdate(pt.lat, pt.lng, 10);
+      showToast(`Live position updated (${state.simStep + 1}/${state.activeJourney.routePath.length})`, 'info');
+    } catch (err) {
+      showToast(err.message || 'Could not update route position.', 'error');
+    }
   });
 
   $('btn-live-sim-deviate').addEventListener('click', simulateDeviationPing);
@@ -1668,7 +1766,14 @@ function bindEvents() {
   $('history-list')?.addEventListener('click', async (e) => {
     const delId = e.target.closest('[data-del-journey]')?.dataset.delJourney;
     if (!delId) return;
-    await apiRequest(`/api/journeys/${encodeURIComponent(delId)}`, { method: 'DELETE' });
+    try {
+      await apiRequest(`/api/journeys/${encodeURIComponent(delId)}`, { method: 'DELETE' });
+    } catch (err) {
+      if (!String(err?.message || '').toLowerCase().includes('not found')) {
+        showToast(err.message || 'Could not delete journey.', 'error');
+        return;
+      }
+    }
     if (state.activeJourney?.id === delId) {
       stopGpsWatch();
       clearInterval(state.durationTimerId);
@@ -1681,15 +1786,19 @@ function bindEvents() {
 
   $('btn-clear-history')?.addEventListener('click', async () => {
     if (!state.journeys.length) return;
-    await apiRequest(`/api/journeys?userId=${encodeURIComponent(state.user?.id || 'usr_priya_demo')}`, { method: 'DELETE' });
-    if (state.activeJourney) {
-      stopGpsWatch();
-      clearInterval(state.durationTimerId);
-      await releaseWakeLock();
-      state.activeJourney = null;
+    try {
+      await apiRequest(`/api/journeys?userId=${encodeURIComponent(state.user?.id || 'usr_priya_demo')}`, { method: 'DELETE' });
+      if (state.activeJourney) {
+        stopGpsWatch();
+        clearInterval(state.durationTimerId);
+        await releaseWakeLock();
+        state.activeJourney = null;
+      }
+      await loadJourneys();
+      showToast('Journey history cleared.', 'info');
+    } catch (err) {
+      showToast(err.message || 'Could not clear journey history.', 'error');
     }
-    await loadJourneys();
-    showToast('Journey history cleared.', 'info');
   });
 
   // UP Emergency Helpline Quick-Add Buttons
@@ -1860,7 +1969,7 @@ async function bootstrap() {
       }
     });
     navigator.serviceWorker
-      .register('./sw.js?v=20', { updateViaCache: 'none' })
+      .register('./sw.js?v=21', { updateViaCache: 'none' })
       .then((reg) => {
         reg.update().catch(() => {});
         document.addEventListener('visibilitychange', () => {

@@ -528,7 +528,10 @@ export async function apiRequest(path, options = {}) {
   try {
     const res = await fetch(path, { ...options, headers });
     const contentType = res.headers.get('content-type') || '';
-    if (res.status === 404 || !contentType.includes('application/json')) {
+    if ((res.status === 404 || res.status === 405) && !contentType.includes('application/json')) {
+      return handleStaticApi(path, options);
+    }
+    if (!contentType.includes('application/json')) {
       return handleStaticApi(path, options);
     }
     const data = await res.json().catch(() => ({}));

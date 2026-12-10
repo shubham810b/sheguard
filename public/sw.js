@@ -1,10 +1,10 @@
-const CACHE_NAME = 'sanket-shell-v20';
+const CACHE_NAME = 'sanket-shell-v21';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=20',
-  './js/heroScroll.js?v=20',
-  './js/app.js?v=20',
+  './styles.css?v=21',
+  './js/heroScroll.js?v=21',
+  './js/app.js?v=21',
   './js/apiClient.js',
   './js/mapsService.js',
   './manifest.json',

@@ -128,6 +128,20 @@ function hashOffset(str) {
   return ((h % 100) - 50) * 0.0008;
 }
 
+async function fetchJsonWithTimeout(url, timeoutMs = 4000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const resp = await fetch(url, { signal: ctrl.signal });
+    if (!resp.ok) return null;
+    return await resp.json();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function geocodeLocation(query, anchorCoords = null) {
   const trimmed = String(query || '').trim();
   if (!trimmed) throw new Error('Location text is required.');
@@ -166,22 +180,16 @@ export async function geocodeLocation(query, anchorCoords = null) {
   }
 
   // Try Nominatim OpenStreetMap geocoding for real street lookups when Google key isn't set
-  try {
-    const resp = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(trimmed)}`
-    );
-    if (resp.ok) {
-      const items = await resp.json();
-      if (Array.isArray(items) && items[0]) {
-        return {
-          label: items[0].display_name.split(',').slice(0, 3).join(','),
-          lat: Number(Number(items[0].lat).toFixed(6)),
-          lng: Number(Number(items[0].lon).toFixed(6)),
-        };
-      }
-    }
-  } catch {
-    // Fallback below
+  const items = await fetchJsonWithTimeout(
+    `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(trimmed)}`,
+    3500
+  );
+  if (Array.isArray(items) && items[0]) {
+    return {
+      label: items[0].display_name.split(',').slice(0, 3).join(','),
+      lat: Number(Number(items[0].lat).toFixed(6)),
+      lng: Number(Number(items[0].lon).toFixed(6)),
+    };
   }
 
   const baseLat = anchorCoords?.lat || 26.7484;
@@ -207,42 +215,26 @@ export async function reverseGeocode(lat, lng) {
     });
   }
 
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 4000);
-    const resp = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=16`,
-      { signal: ctrl.signal }
-    );
-    clearTimeout(timer);
-    if (resp.ok) {
-      const data = await resp.json();
-      const addr = data?.address || {};
-      const area = addr.neighbourhood || addr.suburb || addr.road || addr.village || addr.town || addr.city_district;
-      const city = addr.city || addr.town || addr.state_district || addr.state;
-      const parts = [area, city].filter(Boolean);
-      if (parts.length) return parts.join(', ');
-      if (data?.display_name) return data.display_name.split(',').slice(0, 3).join(',');
-    }
-  } catch {
-    // Fallback below
+  const nomData = await fetchJsonWithTimeout(
+    `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=16`,
+    3500
+  );
+  if (nomData) {
+    const addr = nomData.address || {};
+    const area = addr.neighbourhood || addr.suburb || addr.road || addr.village || addr.town || addr.city_district;
+    const city = addr.city || addr.town || addr.state_district || addr.state;
+    const parts = [area, city].filter(Boolean);
+    if (parts.length) return parts.join(', ');
+    if (nomData.display_name) return nomData.display_name.split(',').slice(0, 3).join(',');
   }
 
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 4000);
-    const resp = await fetch(
-      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}&localityLanguage=en`,
-      { signal: ctrl.signal }
-    );
-    clearTimeout(timer);
-    if (resp.ok) {
-      const data = await resp.json();
-      const parts = [data.locality || data.principalSubdivision, data.city].filter(Boolean);
-      if (parts.length) return [...new Set(parts)].join(', ');
-    }
-  } catch {
-    // Fallback below
+  const bdcData = await fetchJsonWithTimeout(
+    `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}&localityLanguage=en`,
+    3500
+  );
+  if (bdcData) {
+    const parts = [bdcData.locality || bdcData.principalSubdivision, bdcData.city].filter(Boolean);
+    if (parts.length) return [...new Set(parts)].join(', ');
   }
 
   return `GPS (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
@@ -251,29 +243,21 @@ export async function reverseGeocode(lat, lng) {
 export async function getApproximateNetworkLocation() {
   const providers = [
     async () => {
-      const resp = await fetch('https://ipwho.is/');
-      if (!resp.ok) return null;
-      const d = await resp.json();
-      if (d?.success === false || typeof d?.latitude !== 'number' || typeof d?.longitude !== 'number') return null;
+      const d = await fetchJsonWithTimeout('https://ipwho.is/', 3500);
+      if (!d || d.success === false || typeof d.latitude !== 'number' || typeof d.longitude !== 'number') return null;
       const label = [d.city, d.region].filter(Boolean).join(', ') || 'Current Area';
       return { lat: Number(d.latitude.toFixed(6)), lng: Number(d.longitude.toFixed(6)), accuracy: 2500, label };
     },
     async () => {
-      const resp = await fetch('https://ipapi.co/json/');
-      if (!resp.ok) return null;
-      const d = await resp.json();
-      if (typeof d?.latitude !== 'number' || typeof d?.longitude !== 'number') return null;
+      const d = await fetchJsonWithTimeout('https://ipapi.co/json/', 3500);
+      if (!d || typeof d.latitude !== 'number' || typeof d.longitude !== 'number') return null;
       const label = [d.city, d.region].filter(Boolean).join(', ') || 'Current Area';
       return { lat: Number(d.latitude.toFixed(6)), lng: Number(d.longitude.toFixed(6)), accuracy: 2500, label };
     },
   ];
   for (const fn of providers) {
-    try {
-      const res = await fn();
-      if (res) return res;
-    } catch {
-      // Try next provider
-    }
+    const res = await fn();
+    if (res) return res;
   }
   return null;
 }
@@ -356,36 +340,29 @@ export async function computeAlternativeRoutes(origin, destination) {
   }
 
   // Real street-snapped routing via OSRM when Google Maps API key is not configured
-  try {
-    const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${destination.lng},${destination.lat}?alternatives=true&overview=full&geometries=geojson`;
-    const resp = await fetch(osrmUrl);
-    if (resp.ok) {
-      const data = await resp.json();
-      if (Array.isArray(data.routes) && data.routes.length > 0) {
-        return data.routes.slice(0, 3).map((r, idx) => {
-          const path = r.geometry.coordinates.map(([lng, lat]) => ({
-            lat: Number(lat.toFixed(6)),
-            lng: Number(lng.toFixed(6)),
-          }));
-          const km = (r.distance / 1000).toFixed(1);
-          const mins = Math.max(2, Math.round(r.duration / 60));
-          return {
-            id: `route_${idx}`,
-            label:
-              idx === 0
-                ? 'Recommended · Main Street Corridor'
-                : `Alternative ${idx} · Alternate Road Path`,
-            badge: idx === 0 ? 'Recommended' : 'Alternative',
-            path,
-            distanceText: `${km} km`,
-            etaText: `${mins} min`,
-            directionsResult: null,
-          };
-        });
-      }
-    }
-  } catch {
-    // Fallback below when offline
+  const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${destination.lng},${destination.lat}?alternatives=true&overview=full&geometries=geojson`;
+  const data = await fetchJsonWithTimeout(osrmUrl, 4500);
+  if (data && Array.isArray(data.routes) && data.routes.length > 0) {
+    return data.routes.slice(0, 3).map((r, idx) => {
+      const path = r.geometry.coordinates.map(([lng, lat]) => ({
+        lat: Number(lat.toFixed(6)),
+        lng: Number(lng.toFixed(6)),
+      }));
+      const km = (r.distance / 1000).toFixed(1);
+      const mins = Math.max(2, Math.round(r.duration / 60));
+      return {
+        id: `route_${idx}`,
+        label:
+          idx === 0
+            ? 'Recommended · Main Street Corridor'
+            : `Alternative ${idx} · Alternate Road Path`,
+        badge: idx === 0 ? 'Recommended' : 'Alternative',
+        path,
+        distanceText: `${km} km`,
+        etaText: `${mins} min`,
+        directionsResult: null,
+      };
+    });
   }
 
   const variants = [
