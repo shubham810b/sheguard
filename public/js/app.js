@@ -11,6 +11,7 @@ import {
   attachAutocomplete,
   computeAlternativeRoutes,
   geocodeLocation,
+  getApproximateNetworkLocation,
   initMapsService,
   renderRouteMap,
   reverseGeocode,
@@ -24,13 +25,13 @@ const state = {
   notifications: [],
   activeJourney: null,
   planner: {
-    origin: DEMO_PRESETS['indiranagar-mgroad'].origin,
-    destination: DEMO_PRESETS['indiranagar-mgroad'].destination,
+    origin: DEMO_PRESETS['ddu-gkp-railway'].origin,
+    destination: DEMO_PRESETS['ddu-gkp-railway'].destination,
     route: null,
   },
   gps: {
     lastCoords: null,
-    lastAddress: 'Indiranagar, Bengaluru',
+    lastAddress: 'DDU University, Gorakhpur',
     watchId: null,
   },
   simStep: 0,
@@ -131,6 +132,9 @@ async function hydrateWebsiteFeatures(user = null) {
   });
   attachAutocomplete($('quick-ride-dest'), (p) => {
     state.quickRidePlace = p;
+    if (p?.label) {
+      syncQuickRideToJourney(p.label, p);
+    }
   });
 
   await previewPlannerRoute();
@@ -139,37 +143,81 @@ async function hydrateWebsiteFeatures(user = null) {
   detectBrowserGps(true);
 }
 
-function detectBrowserGps(silent = false) {
+async function detectBrowserGps(silent = false) {
+  const prevAddr = state.gps.lastAddress || 'DDU University, Gorakhpur';
+  if (!silent && $('dash-location-val')) {
+    $('dash-location-val').textContent = 'Detecting GPS...';
+  }
+
+  const applyDetected = async (lat, lng, accuracy, labelOverride = null, isApprox = false) => {
+    const addr = labelOverride || (await reverseGeocode(lat, lng));
+    state.gps.lastCoords = { lat, lng, accuracy };
+    state.gps.lastAddress = addr;
+    if ($('dash-location-val')) $('dash-location-val').textContent = addr;
+
+    const currentFrom = $('planner-from')?.value.trim() || '';
+    if (
+      $('planner-from') &&
+      (!silent || !currentFrom || currentFrom.includes('Deen Dayal') || currentFrom.includes('Indiranagar'))
+    ) {
+      $('planner-from').value = addr;
+      state.planner.origin = { lat, lng, label: addr };
+      if ($('planner-to')?.value.trim()) {
+        await previewPlannerRoute();
+      }
+    }
+
+    if (!isApprox && state.activeJourney && state.activeJourney.status !== 'completed') {
+      pushLocationUpdate(lat, lng, accuracy).catch(() => {});
+    }
+    return addr;
+  };
+
+  const tryNetworkFallback = async (reasonMsg) => {
+    const netLoc = await getApproximateNetworkLocation();
+    if (netLoc) {
+      await applyDetected(netLoc.lat, netLoc.lng, netLoc.accuracy, netLoc.label, true);
+      if (!silent) showToast(reasonMsg || `Approximate location: ${netLoc.label}`, 'info');
+      return true;
+    }
+    if ($('dash-location-val')) $('dash-location-val').textContent = prevAddr;
+    if (!silent) showToast(reasonMsg || 'Location unavailable — enable Location permission in browser settings.', 'error');
+    return false;
+  };
+
   if (!navigator.geolocation) {
-    if (!silent) showToast('Geolocation not supported — using Indiranagar, Bengaluru.', 'info');
+    await tryNetworkFallback('Browser GPS unsupported — using network location.');
     return;
   }
-  const onSuccess = async (pos) => {
+
+  const getPos = (opts) =>
+    new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, opts);
+    });
+
+  try {
+    let pos;
+    try {
+      pos = await getPos({ enableHighAccuracy: true, maximumAge: 15000, timeout: 7000 });
+    } catch (err) {
+      if (err?.code === 1) throw err;
+      pos = await getPos({ enableHighAccuracy: false, maximumAge: 120000, timeout: 10000 });
+    }
     const lat = Number(pos.coords.latitude.toFixed(6));
     const lng = Number(pos.coords.longitude.toFixed(6));
-    const addr = await reverseGeocode(lat, lng);
-    state.gps.lastCoords = { lat, lng, accuracy: Math.round(pos.coords.accuracy || 15) };
-    state.gps.lastAddress = addr;
-    $('dash-location-val').textContent = addr;
-    if ($('planner-from') && state.planner.origin?.label?.includes('Indiranagar')) {
-      $('planner-from').value = addr;
+    const accuracy = Math.round(pos.coords.accuracy || 15);
+    const addr = await applyDetected(lat, lng, accuracy, null, false);
+    if (!silent) showToast(`Current location updated: ${addr}`, 'success');
+  } catch (err) {
+    if (err?.code === 1) {
+      const msg = !window.isSecureContext
+        ? 'Exact GPS requires HTTPS or localhost; using approximate network location.'
+        : 'Location permission denied — allow Location in browser settings.';
+      await tryNetworkFallback(msg);
+    } else {
+      await tryNetworkFallback('GPS signal unavailable — using approximate network location.');
     }
-    if (!silent) showToast('Current location updated.', 'success');
-  };
-  navigator.geolocation.getCurrentPosition(
-    onSuccess,
-    () => {
-      // Fallback for laptops/desktops where high-accuracy GPS chip is absent
-      navigator.geolocation.getCurrentPosition(
-        onSuccess,
-        () => {
-          if (!silent) showToast('Location unavailable — using Indiranagar, Bengaluru.', 'info');
-        },
-        { enableHighAccuracy: false, maximumAge: 60000, timeout: 8000 }
-      );
-    },
-    { enableHighAccuracy: true, timeout: 5000 }
-  );
+  }
 }
 
 async function loadContacts() {
@@ -217,7 +265,7 @@ async function loadSettings() {
 }
 
 function renderDashboard() {
-  $('dash-location-val').textContent = state.gps.lastAddress || 'Indiranagar, Bengaluru';
+  $('dash-location-val').textContent = state.gps.lastAddress || 'DDU University, Gorakhpur';
   const statusEl = $('dash-journey-status');
   const rideStatusPill = $('quick-ride-status-pill');
   const vehicleBtn = $('btn-edit-ride-vehicle');
@@ -260,10 +308,13 @@ function renderDashboard() {
 }
 
 async function previewPlannerRoute() {
-  const fromTxt = $('planner-from').value.trim() || 'Indiranagar, Bengaluru';
-  const toTxt = $('planner-to').value.trim() || 'MG Road, Bengaluru';
+  const fromTxt = $('planner-from').value.trim() || 'Deen Dayal Upadhyaya Gorakhpur University (DDU), Gorakhpur';
+  const toTxt = $('planner-to').value.trim() || 'Gorakhpur Junction Railway Station, Gorakhpur';
   try {
-    const orig = await geocodeLocation(fromTxt, state.gps.lastCoords);
+    const orig =
+      state.gps.lastCoords && state.gps.lastAddress && fromTxt === state.gps.lastAddress
+        ? { lat: state.gps.lastCoords.lat, lng: state.gps.lastCoords.lng, label: state.gps.lastAddress }
+        : await geocodeLocation(fromTxt, state.gps.lastCoords);
     const dest = await geocodeLocation(toTxt, orig);
     const routes = await computeAlternativeRoutes(orig, dest);
     const route = routes[0];
@@ -433,8 +484,12 @@ function renderContacts() {
         </div>
         <div class="contact-right">
           <span class="priority-pill ${c.priority === 'Secondary' ? 'secondary' : ''}">${escapeHtml(c.priority || 'Primary')}</span>
-          <button type="button" class="icon-action-btn" data-edit-contact="${escapeHtml(c.id)}" title="Edit">✎</button>
-          <button type="button" class="icon-action-btn del" data-del-contact="${escapeHtml(c.id)}" title="Delete">🗑</button>
+          <button type="button" class="icon-action-btn" data-edit-contact="${escapeHtml(c.id)}" title="Edit Contact" aria-label="Edit Contact">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+          <button type="button" class="icon-action-btn del" data-del-contact="${escapeHtml(c.id)}" title="Delete Contact" aria-label="Delete Contact">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
         </div>
       </div>`
     )
@@ -445,6 +500,7 @@ function renderHistory() {
   if ($('tab-badge-history')) {
     $('tab-badge-history').textContent = String(state.journeys.length);
   }
+  $('btn-clear-history')?.classList.toggle('hidden', state.journeys.length === 0);
   const list = $('history-list');
   if (!state.journeys.length) {
     list.innerHTML = '<div class="glass-card contact-row-card"><span class="dash-subtitle">No journeys recorded yet.</span></div>';
@@ -461,7 +517,12 @@ function renderHistory() {
             <span>${new Date(j.startedAt).toLocaleString()} · ${escapeHtml(j.distanceText || '--')}</span>
           </div>
         </div>
-        <span class="priority-pill ${j.status === 'alert_sent' ? 'secondary' : ''}">${escapeHtml(j.status)}</span>
+        <div class="contact-right">
+          <span class="priority-pill ${j.status === 'alert_sent' ? 'secondary' : ''}">${escapeHtml(j.status)}</span>
+          <button type="button" class="icon-action-btn del" data-del-journey="${escapeHtml(j.id)}" title="Delete Journey" aria-label="Delete Journey">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+        </div>
       </div>`
     )
     .join('');
@@ -654,8 +715,8 @@ async function releaseWakeLock() {
 function getCurrentGpsCoordsPromise() {
   return new Promise((resolve) => {
     const fallbackCoords = state.gps.lastCoords || {
-      lat: state.planner.origin?.lat || 12.9784,
-      lng: state.planner.origin?.lng || 77.6408,
+      lat: state.planner.origin?.lat || 26.7484,
+      lng: state.planner.origin?.lng || 83.3812,
       accuracy: 25,
     };
 
@@ -687,7 +748,19 @@ function getCurrentGpsCoordsPromise() {
             $('dash-location-val').textContent = addr;
             resolve({ lat, lng, accuracy, label: addr });
           },
-          () => resolve({ ...fallbackCoords, label: state.gps.lastAddress || 'Current Location' }),
+          async () => {
+            if (!state.gps.lastCoords) {
+              const netLoc = await getApproximateNetworkLocation();
+              if (netLoc) {
+                state.gps.lastCoords = { lat: netLoc.lat, lng: netLoc.lng, accuracy: netLoc.accuracy };
+                state.gps.lastAddress = netLoc.label;
+                if ($('dash-location-val')) $('dash-location-val').textContent = netLoc.label;
+                resolve(netLoc);
+                return;
+              }
+            }
+            resolve({ ...fallbackCoords, label: state.gps.lastAddress || 'Current Location' });
+          },
           { enableHighAccuracy: false, maximumAge: 60000, timeout: 6000 }
         );
       },
@@ -748,6 +821,42 @@ function openRideVehicleModal(providerLabel, rideUrl, wakeAcquired) {
   }
   $('modal-ride-vehicle')?.classList.remove('hidden');
   setTimeout(() => $('ride-vehicle-input')?.focus(), 100);
+}
+
+async function syncQuickRideToJourney(destText, preselectedPlace = null) {
+  const trimmed = String(destText || $('quick-ride-dest')?.value || '').trim();
+  if (!trimmed) {
+    showToast('Please enter a drop destination first.', 'error');
+    $('quick-ride-dest')?.focus();
+    return;
+  }
+
+  try {
+    if ($('planner-to')) $('planner-to').value = trimmed;
+    if (state.gps.lastCoords && state.gps.lastAddress && $('planner-from')) {
+      $('planner-from').value = state.gps.lastAddress;
+      state.planner.origin = {
+        lat: state.gps.lastCoords.lat,
+        lng: state.gps.lastCoords.lng,
+        label: state.gps.lastAddress,
+      };
+    }
+    const anchor = state.gps.lastCoords || state.planner.origin;
+    const resolvedDest =
+      preselectedPlace ||
+      (state.quickRidePlace && state.quickRidePlace.label === trimmed ? state.quickRidePlace : null) ||
+      (await geocodeLocation(trimmed, anchor));
+    state.planner.destination = resolvedDest;
+    if ($('planner-to') && resolvedDest?.label) {
+      $('planner-to').value = resolvedDest.label;
+    }
+
+    switchAppTab('sec-start-journey', true);
+    showToast(`Route synced to Journey: ${resolvedDest?.label || trimmed}`, 'success');
+  } catch (err) {
+    switchAppTab('sec-start-journey', true);
+    showToast(err.message || 'Could not resolve destination on Journey planner.', 'info');
+  }
 }
 
 async function launchQuickSafeRide(provider) {
@@ -843,6 +952,7 @@ async function launchQuickSafeRide(provider) {
     }
 
     showToast(`${providerLabel} opened! SANKET deviation tracking & Wake Lock active.`, 'success');
+    switchAppTab('sec-start-journey', true);
     if (provider !== 'rapido') {
       openRideVehicleModal(providerLabel, links.primaryUrl || links.webUrl, wakeAcquired);
     }
@@ -986,7 +1096,11 @@ function switchAppTab(tabId, scrollToWorkspace = false) {
     panel.classList.toggle('active', panel.id === tabId);
   });
   document.querySelectorAll('.app-tab-btn[data-app-tab]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.appTab === tabId);
+    const isActive = btn.dataset.appTab === tabId;
+    btn.classList.toggle('active', isActive);
+    if (isActive) {
+      btn.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' });
+    }
   });
   document.querySelectorAll('.nav-link[data-sec]').forEach((l) => {
     l.classList.toggle('active', l.dataset.sec === tabId);
@@ -1251,13 +1365,46 @@ function bindEvents() {
     }
   });
 
-  // Quick Safe Ride buttons (Rapido, Ola, Uber) & Vehicle modal
+  // Quick Safe Ride buttons (Rapido, Ola, Uber), auto-navigate to Journey, & Vehicle modal
+  let quickRideProviderPointerTs = 0;
   document.querySelectorAll('.ride-provider-btn[data-ride-provider]').forEach((btn) => {
-    btn.addEventListener('click', () => launchQuickSafeRide(btn.dataset.rideProvider));
+    btn.addEventListener('pointerdown', () => {
+      quickRideProviderPointerTs = Date.now();
+    });
+    btn.addEventListener('click', () => {
+      quickRideProviderPointerTs = Date.now();
+      launchQuickSafeRide(btn.dataset.rideProvider);
+    });
   });
 
   $('quick-ride-dest')?.addEventListener('input', () => {
     state.quickRidePlace = null;
+  });
+
+  $('quick-ride-dest')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      syncQuickRideToJourney(e.target.value, state.quickRidePlace);
+    }
+  });
+
+  $('quick-ride-dest')?.addEventListener('change', (e) => {
+    const val = e.target.value.trim();
+    if (!val) return;
+    setTimeout(() => {
+      // Avoid hijacking when user clicked Rapido / Ola / Uber right after typing
+      if (Date.now() - quickRideProviderPointerTs < 650) return;
+      if (document.activeElement?.closest('.ride-provider-btn')) return;
+      syncQuickRideToJourney(val, state.quickRidePlace);
+    }, 120);
+  });
+
+  $('btn-quick-ride-journey')?.addEventListener('pointerdown', () => {
+    quickRideProviderPointerTs = Date.now();
+  });
+
+  $('btn-quick-ride-journey')?.addEventListener('click', () => {
+    syncQuickRideToJourney($('quick-ride-dest')?.value, state.quickRidePlace);
   });
 
   $('btn-edit-ride-vehicle')?.addEventListener('click', () => {
@@ -1329,8 +1476,8 @@ function bindEvents() {
   async function getFreshLiveShareInfo() {
     const fresh = await getCurrentGpsCoordsPromise();
     const loc = fresh || state.activeJourney?.lastLocation || state.gps.lastCoords || state.planner.origin;
-    const lat = Number((loc?.lat ?? 12.9784).toFixed(6));
-    const lng = Number((loc?.lng ?? 77.6408).toFixed(6));
+    const lat = Number((loc?.lat ?? 26.7484).toFixed(6));
+    const lng = Number((loc?.lng ?? 83.3812).toFixed(6));
     if (state.activeJourney && fresh) {
       state.activeJourney.lastLocation = { lat, lng, timestamp: new Date().toISOString() };
       renderLiveTracking();
@@ -1457,34 +1604,43 @@ function bindEvents() {
   $('btn-dev-alert').addEventListener('click', () => handleDeviation('alert'));
 
   // Emergency Contacts CRUD
-  $('btn-add-contact').addEventListener('click', () => {
+  $('btn-add-contact')?.addEventListener('click', () => {
     $('contact-edit-id').value = '';
-    $('form-contact').reset();
-    $('contact-wa-path').checked = true;
-    $('form-contact').classList.remove('hidden');
+    $('form-contact')?.reset();
+    if ($('contact-wa-path')) $('contact-wa-path').checked = true;
+    $('form-contact')?.classList.remove('hidden');
+    $('form-contact')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    $('contact-name')?.focus();
   });
-  $('btn-cancel-contact').addEventListener('click', () => $('form-contact').classList.add('hidden'));
+  $('btn-cancel-contact')?.addEventListener('click', () => $('form-contact')?.classList.add('hidden'));
 
-  $('form-contact').addEventListener('submit', async (e) => {
+  $('form-contact')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const id = $('contact-edit-id').value;
-    const payload = {
-      name: $('contact-name').value.trim(),
-      phone: $('contact-phone').value.trim(),
-      priority: $('contact-priority').value,
-      notifyWhatsapp: $('contact-wa-path').checked,
-    };
-    if (id) {
-      await apiRequest(`/api/contacts/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
-    } else {
-      await apiRequest('/api/contacts', { method: 'POST', body: JSON.stringify(payload) });
+    try {
+      const id = $('contact-edit-id').value;
+      const payload = {
+        name: $('contact-name').value.trim(),
+        phone: $('contact-phone').value.trim(),
+        priority: $('contact-priority').value,
+        notifyWhatsapp: $('contact-wa-path').checked,
+      };
+      if (!payload.name || !payload.phone) {
+        return showToast('Please enter both contact name and phone number.', 'error');
+      }
+      if (id) {
+        await apiRequest(`/api/contacts/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(payload) });
+      } else {
+        await apiRequest('/api/contacts', { method: 'POST', body: JSON.stringify(payload) });
+      }
+      $('form-contact').classList.add('hidden');
+      await loadContacts();
+      showToast('Contact saved.', 'success');
+    } catch (err) {
+      showToast(err.message || 'Could not save contact.', 'error');
     }
-    $('form-contact').classList.add('hidden');
-    await loadContacts();
-    showToast('Contact saved.', 'success');
   });
 
-  $('contacts-list').addEventListener('click', async (e) => {
+  $('contacts-list')?.addEventListener('click', async (e) => {
     const editId = e.target.closest('[data-edit-contact]')?.dataset.editContact;
     const delId = e.target.closest('[data-del-contact]')?.dataset.delContact;
     if (editId) {
@@ -1496,11 +1652,44 @@ function bindEvents() {
       $('contact-priority').value = c.priority || 'Primary';
       $('contact-wa-path').checked = c.notifyWhatsapp !== false;
       $('form-contact').classList.remove('hidden');
+      $('form-contact').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      $('contact-name')?.focus();
     } else if (delId) {
-      await apiRequest(`/api/contacts/${delId}`, { method: 'DELETE' });
-      await loadContacts();
-      showToast('Contact deleted.', 'info');
+      try {
+        await apiRequest(`/api/contacts/${encodeURIComponent(delId)}`, { method: 'DELETE' });
+        await loadContacts();
+        showToast('Contact deleted.', 'info');
+      } catch (err) {
+        showToast(err.message || 'Could not delete contact.', 'error');
+      }
     }
+  });
+
+  $('history-list')?.addEventListener('click', async (e) => {
+    const delId = e.target.closest('[data-del-journey]')?.dataset.delJourney;
+    if (!delId) return;
+    await apiRequest(`/api/journeys/${encodeURIComponent(delId)}`, { method: 'DELETE' });
+    if (state.activeJourney?.id === delId) {
+      stopGpsWatch();
+      clearInterval(state.durationTimerId);
+      await releaseWakeLock();
+      state.activeJourney = null;
+    }
+    await loadJourneys();
+    showToast('Journey deleted from history.', 'info');
+  });
+
+  $('btn-clear-history')?.addEventListener('click', async () => {
+    if (!state.journeys.length) return;
+    await apiRequest(`/api/journeys?userId=${encodeURIComponent(state.user?.id || 'usr_priya_demo')}`, { method: 'DELETE' });
+    if (state.activeJourney) {
+      stopGpsWatch();
+      clearInterval(state.durationTimerId);
+      await releaseWakeLock();
+      state.activeJourney = null;
+    }
+    await loadJourneys();
+    showToast('Journey history cleared.', 'info');
   });
 
   // UP Emergency Helpline Quick-Add Buttons
@@ -1512,18 +1701,22 @@ function bindEvents() {
       if (exists) {
         return showToast(`${name} is already in your Emergency Contacts.`, 'info');
       }
-      await apiRequest('/api/contacts', {
-        method: 'POST',
-        body: JSON.stringify({
-          name,
-          phone,
-          priority: 'Primary',
-          notifySms: true,
-          notifyWhatsapp: false,
-        }),
-      });
-      await loadContacts();
-      showToast(`${name} added to Emergency Contacts.`, 'success');
+      try {
+        await apiRequest('/api/contacts', {
+          method: 'POST',
+          body: JSON.stringify({
+            name,
+            phone,
+            priority: 'Primary',
+            notifySms: true,
+            notifyWhatsapp: false,
+          }),
+        });
+        await loadContacts();
+        showToast(`${name} added to Emergency Contacts.`, 'success');
+      } catch (err) {
+        showToast(err.message || `Could not add ${name}.`, 'error');
+      }
     });
   });
 
@@ -1667,7 +1860,7 @@ async function bootstrap() {
       }
     });
     navigator.serviceWorker
-      .register('./sw.js?v=16', { updateViaCache: 'none' })
+      .register('./sw.js?v=20', { updateViaCache: 'none' })
       .then((reg) => {
         reg.update().catch(() => {});
         document.addEventListener('visibilitychange', () => {

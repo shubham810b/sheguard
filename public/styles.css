@@ -1197,16 +1197,40 @@ section[id],
 .form-row-inline { display: grid; grid-template-columns: 1fr 1fr 130px; gap: 10px; }
 .form-row-inline input, .form-row-inline select, .dark-select { background: var(--obsidian-card); border: 1px solid var(--border-dark); border-radius: 8px; padding: 10px 12px; color: #FFFFFF; font-family: inherit; }
 
-.contact-row-card { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 20px; }
-.contact-left { display: flex; align-items: center; gap: 14px; }
-.contact-avatar { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, var(--yellow-bright), var(--blue)); color: #07090D; display: grid; place-items: center; font-weight: 800; }
-.contact-left strong { display: block; font-size: 0.96rem; color: #FFFFFF; }
-.contact-left span { font-size: 0.82rem; color: var(--text-muted); }
-.contact-right { display: flex; align-items: center; gap: 12px; }
+.contact-row-card { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 16px 20px; }
+.contact-left { display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1 1 200px; }
+.contact-avatar { width: 42px; height: 42px; flex-shrink: 0; border-radius: 50%; background: linear-gradient(135deg, var(--yellow-bright), var(--blue)); color: #07090D; display: grid; place-items: center; font-weight: 800; }
+.contact-left strong { display: block; font-size: 0.96rem; color: #FFFFFF; word-break: break-word; }
+.contact-left span { font-size: 0.82rem; color: var(--text-muted); word-break: break-word; }
+.contact-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .priority-pill { padding: 4px 12px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; background: rgba(92, 162, 255, 0.18); color: #93C5FD; border: 1px solid rgba(92, 162, 255, 0.28); }
 .priority-pill.secondary { background: rgba(245, 194, 107, 0.16); color: #FDE68A; border: 1px solid rgba(245, 194, 107, 0.28); }
-.icon-action-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.95rem; }
-.icon-action-btn.del { color: #FB7185; }
+.icon-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #CBD5E1;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+.icon-action-btn.del {
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.3);
+  color: #FDA4AF;
+}
+.icon-action-btn svg,
+.standalone-tab-btn svg,
+.standalone-tab-btn span,
+.app-tab-btn svg,
+.app-tab-btn span {
+  pointer-events: none;
+}
 
 .contacts-shield-banner {
   margin-top: 18px;
@@ -1520,6 +1544,26 @@ section[id],
   color: #6B7280;
 }
 
+.quick-ride-go-btn {
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(245, 194, 107, 0.45);
+  background: rgba(245, 194, 107, 0.16);
+  color: var(--yellow-bright);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.quick-ride-go-btn:hover {
+  background: rgba(245, 194, 107, 0.28);
+  border-color: var(--yellow-bright);
+  transform: translateY(-1px);
+}
+
 .quick-ride-actions {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1788,9 +1832,12 @@ button, a, .preset-chip, .ride-provider-btn, .app-tab-btn, .standalone-tab-btn {
 }
 
 .hr-white-section,
-.hr-dark-showcase,
 .hr-footer {
   contain: layout style;
+}
+
+.hr-dark-showcase {
+  contain: style;
 }
 
 @media (max-width: 960px), (pointer: coarse) {
@@ -1940,6 +1987,12 @@ button, a, .preset-chip, .ride-provider-btn, .app-tab-btn, .standalone-tab-btn {
   }
   .hr-hero { padding: 60px 0 68px; }
   .hr-hero.hr-hero-scroll { padding: 0; }
+  .up-helplines-grid {
+    grid-template-columns: 1fr;
+  }
+  .up-helpline-item {
+    flex-wrap: wrap;
+  }
   .hero-hud-controls { top: 12px; right: 12px; }
   .hero-hud-btn { height: 31px; padding: 0 10px; font-size: 11px; }
   .hr-white-section { padding: 52px 0; }

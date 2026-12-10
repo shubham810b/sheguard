@@ -2,18 +2,6 @@ let mapsMode = 'leaflet';
 let mapsLoadPromise = null;
 
 export const DEMO_PRESETS = {
-  'indiranagar-mgroad': {
-    origin: { label: 'Indiranagar Metro Station, Bengaluru', lat: 12.9784, lng: 77.6408 },
-    destination: { label: 'MG Road Boulevard, Bengaluru', lat: 12.9756, lng: 77.6066 },
-  },
-  'koramangala-whitefield': {
-    origin: { label: 'Koramangala 4th Block, Bengaluru', lat: 12.9352, lng: 77.6245 },
-    destination: { label: 'Whitefield Tech Corridor, Bengaluru', lat: 12.9698, lng: 77.75 },
-  },
-  'andheri-bandra': {
-    origin: { label: 'Andheri West Station, Mumbai', lat: 19.1197, lng: 72.8464 },
-    destination: { label: 'Bandra Linking Road, Mumbai', lat: 19.0596, lng: 72.8295 },
-  },
   'ddu-gkp-railway': {
     origin: { label: 'Deen Dayal Upadhyaya Gorakhpur University (DDU), Gorakhpur', lat: 26.7484, lng: 83.3812 },
     destination: { label: 'Gorakhpur Junction Railway Station, Gorakhpur', lat: 26.7598, lng: 83.3817 },
@@ -144,6 +132,15 @@ export async function geocodeLocation(query, anchorCoords = null) {
   const trimmed = String(query || '').trim();
   if (!trimmed) throw new Error('Location text is required.');
 
+  const coordMatch = trimmed.match(/^(?:gps\s*\(\s*)?(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)?$/i);
+  if (coordMatch) {
+    const lat = Number(coordMatch[1]);
+    const lng = Number(coordMatch[2]);
+    if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+      return { label: trimmed, lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+    }
+  }
+
   if (mapsMode === 'live' && window.google?.maps) {
     const geocoder = new window.google.maps.Geocoder();
     return new Promise((resolve, reject) => {
@@ -187,8 +184,8 @@ export async function geocodeLocation(query, anchorCoords = null) {
     // Fallback below
   }
 
-  const baseLat = anchorCoords?.lat || 12.9716;
-  const baseLng = anchorCoords?.lng || 77.5946;
+  const baseLat = anchorCoords?.lat || 26.7484;
+  const baseLng = anchorCoords?.lng || 83.3812;
   return {
     label: trimmed,
     lat: Number((baseLat + 0.018 + hashOffset(lower)).toFixed(6)),
@@ -204,12 +201,81 @@ export async function reverseGeocode(lat, lng) {
         if (status === 'OK' && results?.[0]) {
           resolve(results[0].formatted_address);
         } else {
-          resolve(`${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+          resolve(`GPS (${lat.toFixed(5)}, ${lng.toFixed(5)})`);
         }
       });
     });
   }
+
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4000);
+    const resp = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=16`,
+      { signal: ctrl.signal }
+    );
+    clearTimeout(timer);
+    if (resp.ok) {
+      const data = await resp.json();
+      const addr = data?.address || {};
+      const area = addr.neighbourhood || addr.suburb || addr.road || addr.village || addr.town || addr.city_district;
+      const city = addr.city || addr.town || addr.state_district || addr.state;
+      const parts = [area, city].filter(Boolean);
+      if (parts.length) return parts.join(', ');
+      if (data?.display_name) return data.display_name.split(',').slice(0, 3).join(',');
+    }
+  } catch {
+    // Fallback below
+  }
+
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4000);
+    const resp = await fetch(
+      `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lng)}&localityLanguage=en`,
+      { signal: ctrl.signal }
+    );
+    clearTimeout(timer);
+    if (resp.ok) {
+      const data = await resp.json();
+      const parts = [data.locality || data.principalSubdivision, data.city].filter(Boolean);
+      if (parts.length) return [...new Set(parts)].join(', ');
+    }
+  } catch {
+    // Fallback below
+  }
+
   return `GPS (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+}
+
+export async function getApproximateNetworkLocation() {
+  const providers = [
+    async () => {
+      const resp = await fetch('https://ipwho.is/');
+      if (!resp.ok) return null;
+      const d = await resp.json();
+      if (d?.success === false || typeof d?.latitude !== 'number' || typeof d?.longitude !== 'number') return null;
+      const label = [d.city, d.region].filter(Boolean).join(', ') || 'Current Area';
+      return { lat: Number(d.latitude.toFixed(6)), lng: Number(d.longitude.toFixed(6)), accuracy: 2500, label };
+    },
+    async () => {
+      const resp = await fetch('https://ipapi.co/json/');
+      if (!resp.ok) return null;
+      const d = await resp.json();
+      if (typeof d?.latitude !== 'number' || typeof d?.longitude !== 'number') return null;
+      const label = [d.city, d.region].filter(Boolean).join(', ') || 'Current Area';
+      return { lat: Number(d.latitude.toFixed(6)), lng: Number(d.longitude.toFixed(6)), accuracy: 2500, label };
+    },
+  ];
+  for (const fn of providers) {
+    try {
+      const res = await fn();
+      if (res) return res;
+    } catch {
+      // Try next provider
+    }
+  }
+  return null;
 }
 
 function haversineKm(a, b) {

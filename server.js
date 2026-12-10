@@ -717,6 +717,17 @@ app.get('/api/journeys', (req, res) => {
   return res.json({ journeys: list });
 });
 
+app.delete('/api/journeys', (req, res) => {
+  const user = resolveSessionUser(req);
+  const userId = req.query.userId || user?.id || null;
+  for (const [jId, j] of journeys.entries()) {
+    if (!userId || j.userId === userId) {
+      journeys.delete(jId);
+    }
+  }
+  return res.json({ ok: true });
+});
+
 app.post('/api/journeys/start', async (req, res) => {
   const {
     journeyId,
@@ -1202,6 +1213,16 @@ app.post('/api/journeys/:id/stop', (req, res) => {
   wsHub.broadcastEvent({ type: 'journey_stopped', journeyId: session.id, userId: session.userId });
 
   return res.json({ journey: session });
+});
+
+app.delete('/api/journeys/:id', (req, res) => {
+  const session = journeys.get(req.params.id);
+  if (!session) {
+    return res.status(404).json({ error: 'Journey session not found.' });
+  }
+  journeys.delete(req.params.id);
+  wsHub.broadcastEvent({ type: 'journey_deleted', journeyId: req.params.id, userId: session.userId });
+  return res.json({ ok: true, id: req.params.id });
 });
 
 // ==========================================

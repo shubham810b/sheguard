@@ -332,7 +332,14 @@ async function handleStaticApi(path, options = {}) {
     return { report: buildWaAlert('SANKET WhatsApp Test Alert', { lat: 12.9784, lng: 77.6408 }, db.contacts) };
   }
 
-  if (cleanPath === '/api/journeys') return { journeys: db.journeys };
+  if (cleanPath === '/api/journeys') {
+    if (method === 'DELETE') {
+      db.journeys = [];
+      saveStaticDb(db);
+      return { ok: true };
+    }
+    return { journeys: db.journeys };
+  }
 
   if (cleanPath === '/api/journeys/start' && method === 'POST') {
     const session = {
@@ -472,6 +479,13 @@ async function handleStaticApi(path, options = {}) {
     if (j) j.status = 'completed';
     saveStaticDb(db);
     return { journey: j };
+  }
+
+  const delJourneyMatch = cleanPath.match(/^\/api\/journeys\/([^/]+)$/);
+  if (delJourneyMatch && method === 'DELETE') {
+    db.journeys = db.journeys.filter((x) => x.id !== delJourneyMatch[1]);
+    saveStaticDb(db);
+    return { ok: true, id: delJourneyMatch[1] };
   }
 
   if (cleanPath === '/api/alerts/sos' && method === 'POST') {
