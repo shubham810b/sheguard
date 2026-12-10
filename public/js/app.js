@@ -25,13 +25,13 @@ const state = {
   notifications: [],
   activeJourney: null,
   planner: {
-    origin: DEMO_PRESETS['ddu-gkp-railway'].origin,
-    destination: DEMO_PRESETS['ddu-gkp-railway'].destination,
+    origin: DEMO_PRESETS['mmut-gkp-railway'].origin,
+    destination: DEMO_PRESETS['mmut-gkp-railway'].destination,
     route: null,
   },
   gps: {
     lastCoords: null,
-    lastAddress: 'DDU University, Gorakhpur',
+    lastAddress: 'MMUT, Gorakhpur',
     watchId: null,
   },
   simStep: 0,
@@ -144,7 +144,7 @@ async function hydrateWebsiteFeatures(user = null) {
 }
 
 async function detectBrowserGps(silent = false) {
-  const prevAddr = state.gps.lastAddress || 'DDU University, Gorakhpur';
+  const prevAddr = state.gps.lastAddress || 'MMUT, Gorakhpur';
   if (!silent && $('dash-location-val')) {
     $('dash-location-val').textContent = 'Detecting GPS...';
   }
@@ -158,7 +158,7 @@ async function detectBrowserGps(silent = false) {
     const currentFrom = $('planner-from')?.value.trim() || '';
     if (
       $('planner-from') &&
-      (!silent || !currentFrom || currentFrom.includes('Deen Dayal') || currentFrom.includes('Indiranagar'))
+      (!silent || !currentFrom || currentFrom.includes('Madan Mohan Malaviya') || currentFrom.includes('MMUT') || currentFrom.includes('Indiranagar'))
     ) {
       $('planner-from').value = addr;
       state.planner.origin = { lat, lng, label: addr };
@@ -284,7 +284,7 @@ async function loadSettings() {
 }
 
 function renderDashboard() {
-  $('dash-location-val').textContent = state.gps.lastAddress || 'DDU University, Gorakhpur';
+  $('dash-location-val').textContent = state.gps.lastAddress || 'MMUT, Gorakhpur';
   const statusEl = $('dash-journey-status');
   const rideStatusPill = $('quick-ride-status-pill');
   const vehicleBtn = $('btn-edit-ride-vehicle');
@@ -327,7 +327,7 @@ function renderDashboard() {
 }
 
 async function previewPlannerRoute() {
-  const fromTxt = $('planner-from').value.trim() || 'Deen Dayal Upadhyaya Gorakhpur University (DDU), Gorakhpur';
+  const fromTxt = $('planner-from').value.trim() || 'Madan Mohan Malaviya University of Technology (MMUT), Gorakhpur';
   const toTxt = $('planner-to').value.trim() || 'Gorakhpur Junction Railway Station, Gorakhpur';
   try {
     const orig =
@@ -795,8 +795,8 @@ async function releaseWakeLock() {
 function getCurrentGpsCoordsPromise() {
   return new Promise((resolve) => {
     const fallbackCoords = state.gps.lastCoords || {
-      lat: state.planner.origin?.lat || 26.7484,
-      lng: state.planner.origin?.lng || 83.3812,
+      lat: state.planner.origin?.lat || 26.7306,
+      lng: state.planner.origin?.lng || 83.4333,
       accuracy: 25,
     };
 
@@ -1557,8 +1557,8 @@ function bindEvents() {
   async function getFreshLiveShareInfo() {
     const fresh = await getCurrentGpsCoordsPromise();
     const loc = fresh || state.activeJourney?.lastLocation || state.gps.lastCoords || state.planner.origin;
-    const lat = Number((loc?.lat ?? 26.7484).toFixed(6));
-    const lng = Number((loc?.lng ?? 83.3812).toFixed(6));
+    const lat = Number((loc?.lat ?? 26.7306).toFixed(6));
+    const lng = Number((loc?.lng ?? 83.4333).toFixed(6));
     if (state.activeJourney && fresh) {
       state.activeJourney.lastLocation = { lat, lng, timestamp: new Date().toISOString() };
       renderLiveTracking();

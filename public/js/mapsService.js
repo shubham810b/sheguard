@@ -2,20 +2,20 @@ let mapsMode = 'leaflet';
 let mapsLoadPromise = null;
 
 export const DEMO_PRESETS = {
-  'ddu-gkp-railway': {
-    origin: { label: 'Deen Dayal Upadhyaya Gorakhpur University (DDU), Gorakhpur', lat: 26.7484, lng: 83.3812 },
+  'mmut-gkp-railway': {
+    origin: { label: 'Madan Mohan Malaviya University of Technology (MMUT), Gorakhpur', lat: 26.7306, lng: 83.4333 },
     destination: { label: 'Gorakhpur Junction Railway Station, Gorakhpur', lat: 26.7598, lng: 83.3817 },
   },
-  'ddu-nauka-vihar': {
-    origin: { label: 'Deen Dayal Upadhyaya Gorakhpur University (DDU), Gorakhpur', lat: 26.7484, lng: 83.3812 },
+  'mmut-nauka-vihar': {
+    origin: { label: 'Madan Mohan Malaviya University of Technology (MMUT), Gorakhpur', lat: 26.7306, lng: 83.4333 },
     destination: { label: 'Nauka Vihar / Ramgarh Tal, Gorakhpur', lat: 26.7279, lng: 83.3924 },
   },
   'golghar-gorakhnath': {
     origin: { label: 'Golghar Market, Gorakhpur', lat: 26.7556, lng: 83.3688 },
     destination: { label: 'Gorakhnath Temple, Gorakhpur', lat: 26.7745, lng: 83.3578 },
   },
-  'ddu-aiims-gkp': {
-    origin: { label: 'Deen Dayal Upadhyaya Gorakhpur University (DDU), Gorakhpur', lat: 26.7484, lng: 83.3812 },
+  'mmut-aiims-gkp': {
+    origin: { label: 'Madan Mohan Malaviya University of Technology (MMUT), Gorakhpur', lat: 26.7306, lng: 83.4333 },
     destination: { label: 'AIIMS Gorakhpur, Kunraghat', lat: 26.7469, lng: 83.4281 },
   },
 };
@@ -30,9 +30,9 @@ const KNOWN_DEMO_PLACES = [
   { match: 'bandra', label: 'Bandra Linking Road, Mumbai', lat: 19.0596, lng: 72.8295 },
   { match: 'connaught', label: 'Connaught Place, New Delhi', lat: 28.6315, lng: 77.2167 },
   { match: 'india gate', label: 'India Gate, New Delhi', lat: 28.6129, lng: 77.2295 },
-  { match: 'deen dayal', label: 'Deen Dayal Upadhyaya Gorakhpur University (DDU), Gorakhpur', lat: 26.7484, lng: 83.3812 },
-  { match: 'ddu', label: 'Deen Dayal Upadhyaya Gorakhpur University (DDU), Gorakhpur', lat: 26.7484, lng: 83.3812 },
-  { match: 'gorakhpur university', label: 'Deen Dayal Upadhyaya Gorakhpur University (DDU), Gorakhpur', lat: 26.7484, lng: 83.3812 },
+  { match: 'madan mohan malaviya', label: 'Madan Mohan Malaviya University of Technology (MMUT), Gorakhpur', lat: 26.7306, lng: 83.4333 },
+  { match: 'mmmut', label: 'Madan Mohan Malaviya University of Technology (MMUT), Gorakhpur', lat: 26.7306, lng: 83.4333 },
+  { match: 'mmut', label: 'Madan Mohan Malaviya University of Technology (MMUT), Gorakhpur', lat: 26.7306, lng: 83.4333 },
   { match: 'gorakhpur railway', label: 'Gorakhpur Junction Railway Station, Gorakhpur', lat: 26.7598, lng: 83.3817 },
   { match: 'gorakhpur junction', label: 'Gorakhpur Junction Railway Station, Gorakhpur', lat: 26.7598, lng: 83.3817 },
   { match: 'golghar', label: 'Golghar Market, Gorakhpur', lat: 26.7556, lng: 83.3688 },
@@ -192,8 +192,8 @@ export async function geocodeLocation(query, anchorCoords = null) {
     };
   }
 
-  const baseLat = anchorCoords?.lat || 26.7484;
-  const baseLng = anchorCoords?.lng || 83.3812;
+  const baseLat = anchorCoords?.lat || 26.7306;
+  const baseLng = anchorCoords?.lng || 83.4333;
   return {
     label: trimmed,
     lat: Number((baseLat + 0.018 + hashOffset(lower)).toFixed(6)),
