@@ -1969,7 +1969,7 @@ async function bootstrap() {
       }
     });
     navigator.serviceWorker
-      .register('./sw.js?v=21', { updateViaCache: 'none' })
+      .register('./sw.js?v=23', { updateViaCache: 'none' })
       .then((reg) => {
         reg.update().catch(() => {});
         document.addEventListener('visibilitychange', () => {
